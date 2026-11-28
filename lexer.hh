@@ -3,14 +3,31 @@
 #include <string>
 #include <vector>
 
-
-enum StaticType {
+enum PrimitiveType {
     INT,
     BOOL,
 };
 
+enum CompoundType {
+    ARRAY_TYPE,
+    POINTER_TYPE,
+    NONE,
+};
+
+struct StaticType {
+    CompoundType compound = NONE;
+    PrimitiveType type = INT;
+
+    static inline StaticType make_no_compound(PrimitiveType t) {
+        return {.compound = NONE, .type = t};
+    }
+};
+
+
+
 enum TokenType {
   LEFT_PAREN, RIGHT_PAREN, LEFT_BRACE, RIGHT_BRACE,
+  LEFT_SQUARE, RIGHT_SQUARE,
   COMMA, DOT, MINUS, PLUS, SEMICOLON, SLASH, STAR,
 
   BANG, BANG_EQUAL,
@@ -20,7 +37,7 @@ enum TokenType {
 
   IDENTIFIER, STRING, NUMBER,
 
-  AND, CLASS, ELSE, FALSE, FUN, FOR, IF, NIL, OR,
+  AND, CLASS, ELSE, FALSE, NEW, FUN, FOR, IF, NIL, OR,
   PRINT, RETURN, SUPER, THIS, TRUE, VAR, INTID, WHILE,
 
   ASSERT, INPUT,
@@ -37,17 +54,17 @@ struct Literal {
     } value;
 
     explicit Literal() {
-        type = INT;
+        type = StaticType {};
         value.int_value = 0;
     }
 
     explicit Literal(StaticType t, void* v_ptr) {
-        if (t == INT) {
-            type = INT;
+        if (t.type == INT) {
+            type = StaticType {};
             value.int_value =  * (int*) v_ptr;
         }
-        if (t == BOOL) {
-            type = BOOL;
+        if (t.type == BOOL) {
+            type = StaticType::make_no_compound(BOOL);
             value.bool_value =  * (bool*) v_ptr;
         }
     }

@@ -1,4 +1,3 @@
-#include "parser.hh"
 #include <iostream>
 #include <optional>
 
@@ -119,7 +118,7 @@ static inline ExprId make_variable (Parser& parser, Token t) {
     Expr e {};
     e.kind = VARIABLE_EXPR;
     e.token = t;
-    e.type = INT;
+    e.type = StaticType::make_no_compound(INT);
     e.left = ExprId();
     e.right = ExprId();
 
@@ -131,7 +130,7 @@ static inline ExprId make_binary (Parser& parser, Token op_token, BinaryOperator
     e.kind = BINARY_EXPR;
     e.token = op_token;
     e.bin_op = op;
-    e.type = INT;
+    e.type = StaticType::make_no_compound(INT);
     e.left = left;
     e.right = right;
 
@@ -148,7 +147,7 @@ static inline ExprId make_unary (Parser& parser, Token op_token, ExprId inner) {
     // TODO this should be populated by the typechecker OR
     // could even be done by the parser by simply looking at the operator
     // (- -> int, ! -> bool)
-    e.type = INT;
+    e.type = StaticType::make_no_compound(INT);
     e.left = inner;
     e.right = ExprId();
 
@@ -181,9 +180,40 @@ static inline ExprId parse_input(Parser& parser) {
     Expr e {};
     e.kind = INPUT_EXPR;
     e.token = kw;
-    e.type = INT;
+    e.type = StaticType::make_no_compound(INT);
     e.left = left;
     e.right = right;
+
+    return parser.ast.add(e);
+}
+
+static inline ExprId parse_new_array(Parser& parser) {
+
+    Token kw = advance(parser);
+    if (!match(parser, TokenType::NEW)) {
+        parser.errors.push_back({.inner = "expected keyword `new` for array types"});
+        return ExprId {};
+    }
+
+    if (!match(parser, TokenType::LEFT_SQUARE)) {
+        parser.errors.push_back({.inner = "expected `[` after `new`"});
+        return ExprId {};
+    }
+
+    ExprId array_length_expr = parse_expr(parser);
+    assert(array_length_expr.valid());
+
+    if (!match(parser, TokenType::RIGHT_SQUARE)) {
+        parser.errors.push_back({.inner = "expected `]` after array length expression"});
+        return ExprId {};
+    }
+
+    Expr e {};
+    e.kind = NEW_ARRAY_EXPR;
+    e.token = kw;
+    e.type = StaticType::make_no_compound(INT);
+    e.left = array_length_expr;
+    e.right = ExprId();
 
     return parser.ast.add(e);
 }
@@ -196,6 +226,7 @@ static inline ExprId parse_atom(Parser& parser) {
     case TRUE: return make_literal(parser, advance(parser));
     case IDENTIFIER: return make_variable(parser, advance(parser));
     case INPUT: return parse_input(parser);
+    case NEW: return parse_new_array(parser);
     default:
         return ExprId{};
     }
@@ -310,6 +341,8 @@ std::string dump_expr(const Ast& ast, ExprId expr_id) {
             dump_expr(ast, expr.right) + " ) ";
     case INPUT_EXPR:
         return " input (" + dump_expr(ast, expr.left) + ", " + dump_expr(ast, expr.right) + " ) ";
+    case NEW_ARRAY_EXPR:
+        return " new array [" + dump_expr(ast, expr.left) + " ] ";
     default:
         UNREACHABLE;
     }
@@ -317,10 +350,19 @@ std::string dump_expr(const Ast& ast, ExprId expr_id) {
 
 static inline StmtId parse_statement(Parser& p);
 
+static inline void parse_possible_arr_decl(Parser& parser) {
+    if (match(parser, LEFT_SQUARE)
+            && match(parser, RIGHT_SQUARE)) {
+        std::cout << "parsing array declaration" << std::endl;
+    }
+}
+
 static inline StmtId parse_var_decl(Parser& parser) {
 
     Token type = advance(parser);
     assert(type.type == INTID);
+
+    parse_possible_arr_decl(parser);
 
     bool is_identifier = match(parser, IDENTIFIER);
     assert(is_identifier);
@@ -568,4 +610,5 @@ std::string dump_stmt(const Ast& ast, StmtId s_id) {
         UNREACHABLE;
     }
 }
+
 

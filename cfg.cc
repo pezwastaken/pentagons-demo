@@ -107,7 +107,7 @@ Expr expr_negate(const Expr& e) {
     Expr negated {};
     negated.kind = BINARY_EXPR;
     negated.token = e.token;
-    negated.type = INT;
+    negated.type = StaticType::make_no_compound(INT);
     negated.left = e.left;
     negated.right = e.right;
 

@@ -28,6 +28,7 @@ enum ExprKind {
     BINARY_EXPR,
     FN_CALL,
     INPUT_EXPR,
+    NEW_ARRAY_EXPR,
 };
 
 enum UnaryOperatorKind {

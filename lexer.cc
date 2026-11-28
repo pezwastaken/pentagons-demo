@@ -11,6 +11,7 @@ static void populate_keywords() {
     keywords["else"] =  ELSE;
     keywords["false"] = FALSE;
     keywords["for"] =   FOR;
+    keywords["new"] =   NEW;
     keywords["fun"] =   FUN;
     keywords["if"] =    IF;
     keywords["nil"] =   NIL;
@@ -41,7 +42,8 @@ static inline Token new_token(Scanner& scanner, TokenType tt) {
     //int literal, convert to int first
     if (tt == NUMBER) {
         int value = std::stoi(std::string(lexeme));
-        return Token(lexeme, Literal(StaticType::INT, &value), scanner.line, tt);
+        StaticType t = StaticType::make_no_compound(INT);
+        return Token(lexeme, Literal(t, &value), scanner.line, tt);
     }
 
     return Token(lexeme, Literal(), scanner.line, tt);
@@ -113,6 +115,8 @@ static inline Token scan_token(Scanner& scanner) {
         case '\t': break;
         case '(': t = new_token(scanner, LEFT_PAREN); break;
         case ')': t = new_token(scanner, RIGHT_PAREN); break;
+        case '[': t = new_token(scanner, LEFT_SQUARE); break;
+        case ']': t = new_token(scanner, RIGHT_SQUARE); break;
         case '{': t = new_token(scanner, LEFT_BRACE); break;
         case '}': t = new_token(scanner, RIGHT_BRACE); break;
         case ',': t = new_token(scanner, COMMA); break;
