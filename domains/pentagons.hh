@@ -12,10 +12,10 @@ struct Pentagons {
         SubsState s;
     };
 
-    static State assign(const CFG& cfg, State entry, std::string_view name, const Expr& e) {
+    static State assign(const CFG& cfg, State entry, std::string_view name, const Expr& e, AnalysisPersistentExtra& extra) {
 
-        IntervalsState b_out = Intervals::assign(cfg, entry.b, name, e);
-        SubsState s_out = SubDomain::assign(cfg, entry.s, name, e);
+        IntervalsState b_out = Intervals::assign(cfg, entry.b, name, e, extra);
+        SubsState s_out = SubDomain::assign(cfg, entry.s, name, e, extra);
         State res = make(b_out, s_out);
         reduce(res);
         return res;

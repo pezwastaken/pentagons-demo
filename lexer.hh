@@ -21,6 +21,10 @@ struct StaticType {
     static inline StaticType make_no_compound(PrimitiveType t) {
         return {.compound = NONE, .type = t};
     }
+
+    static inline StaticType make_array(PrimitiveType t) {
+        return {.compound = ARRAY_TYPE, .type = t};
+    }
 };
 
 

@@ -211,7 +211,7 @@ static inline ExprId parse_new_array(Parser& parser) {
     Expr e {};
     e.kind = NEW_ARRAY_EXPR;
     e.token = kw;
-    e.type = StaticType::make_no_compound(INT);
+    e.type = StaticType::make_array(INT);
     e.left = array_length_expr;
     e.right = ExprId();
 
@@ -350,11 +350,13 @@ std::string dump_expr(const Ast& ast, ExprId expr_id) {
 
 static inline StmtId parse_statement(Parser& p);
 
-static inline void parse_possible_arr_decl(Parser& parser) {
+static inline bool parse_possible_arr_decl(Parser& parser) {
     if (match(parser, LEFT_SQUARE)
             && match(parser, RIGHT_SQUARE)) {
         std::cout << "parsing array declaration" << std::endl;
+        return true;
     }
+    return false;
 }
 
 static inline StmtId parse_var_decl(Parser& parser) {
@@ -362,7 +364,7 @@ static inline StmtId parse_var_decl(Parser& parser) {
     Token type = advance(parser);
     assert(type.type == INTID);
 
-    parse_possible_arr_decl(parser);
+    bool is_arr = parse_possible_arr_decl(parser);
 
     bool is_identifier = match(parser, IDENTIFIER);
     assert(is_identifier);

@@ -15,7 +15,7 @@ struct SubDomain {
     };
 
 
-    static State assign(const CFG& cfg, const State& s, std::string_view name, const Expr& e) {
+    static State assign(const CFG& cfg, const State& s, std::string_view name, const Expr& e, AnalysisPersistentExtra& extra) {
 
         switch (e.kind) {
             case LITERAL_EXPR:
