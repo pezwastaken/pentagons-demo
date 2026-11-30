@@ -17,20 +17,28 @@ TEST_CASE("interval join", "[intervals]") {
 }
 
 
+TEST_CASE("interval array length", "[intervals]") {
+
+    std::string source = std::string("int[] a = new int[5];");
+
+    std::vector<Token> tokens = scan_tokens(source);
+    REQUIRE(!tokens.empty());
+
+    Parser p = Parser {.ast = Ast {}, .tokens = tokens, .errors = {}, .pos = 0U};
+    ParsedProgram program = parse_program(p, {});
+    REQUIRE(!program.inner.empty());
+    CFG cfg = get_cfg(program);
+    REQUIRE(!cfg.nodes.empty());
+
+    auto fixpoint_result = fixpoint_analyze<Pentagons>(cfg);
+}
+
 
 /*
  *
  * upper bounds
  *
  */
-
-std::set<std::string_view> get_ub_for(const std::vector<std::string_view>& v) {
-    std::set<std::string_view> res {};
-    for (auto s : v) {
-        res.insert(s);
-    }
-    return res;
-}
 
 TEST_CASE("ub top", "[strict upper bounds]") {
     SubDomain::State a = SubDomain::top_state();
@@ -73,7 +81,7 @@ TEST_CASE("ub bottom_some_join", "[strict upper bounds]") {
     SubDomain::State a = SubDomain::bot_state();
     SubDomain::State b = SubDomain::top_state();
 
-    SubDomain::Sub s {.ub = get_ub_for({"x", "y"})};
+    SubDomain::Sub s {.ub = {"x", "y"}};
     b.env.insert(std::make_pair("a", s));
     b.kind = SOME;
 
@@ -92,10 +100,10 @@ TEST_CASE("ub_some_some_join", "[strict upper bounds]") {
     a.kind = SOME;
     b.kind = SOME;
 
-    SubDomain::Sub s1 {.ub = get_ub_for({"x", "y"})};
+    SubDomain::Sub s1 {.ub = {"x", "y"}};
     a.env.insert(std::make_pair("a", s1));
 
-    SubDomain::Sub s2 {.ub = get_ub_for({"x", "y", "z"})};
+    SubDomain::Sub s2 {.ub = {"x", "y", "z"}};
     b.env.insert(std::make_pair("a", s2));
 
     auto c = SubDomain::join(a, b);
@@ -112,12 +120,12 @@ TEST_CASE("ub_some_some_join_2", "[strict upper bounds]") {
     a.kind = SOME;
     b.kind = SOME;
 
-    SubDomain::Sub s1_1{.ub = get_ub_for({"x", "y"})};
-    SubDomain::Sub s1_2 {.ub = get_ub_for({"z"})};
+    SubDomain::Sub s1_1{.ub = {"x", "y"}};
+    SubDomain::Sub s1_2 {.ub = {"z"}};
     a.env.insert(std::make_pair("a", s1_1));
     a.env.insert(std::make_pair("b", s1_2));
 
-    SubDomain::Sub s2 {.ub = get_ub_for({"x", "y", "z"})};
+    SubDomain::Sub s2 {.ub = {"x", "y", "z"}};
     b.env.insert(std::make_pair("a", s2));
 
     auto c = SubDomain::join(a, b);

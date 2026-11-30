@@ -12,7 +12,7 @@ struct Pentagons {
         SubsState s;
     };
 
-    static State assign(const CFG& cfg, State entry, std::string_view name, const Expr& e, AnalysisPersistentExtra& extra) {
+    static State assign(const CFG& cfg, State entry, const std::string& name, const Expr& e, AnalysisPersistentExtra& extra) {
 
         IntervalsState b_out = Intervals::assign(cfg, entry.b, name, e, extra);
         SubsState s_out = SubDomain::assign(cfg, entry.s, name, e, extra);
@@ -117,7 +117,7 @@ private:
                 if (!in.b.env.contains(x)) continue;
 
                 // x < y, refine the intervals of both
-                for (std::string_view y : uppers.ub) {
+                for (const std::string& y : uppers.ub) {
 
                     if (!in.b.env.contains(y)) continue;
 
@@ -161,3 +161,4 @@ private:
 };
 
 static_assert(StateDomain<Pentagons>);
+

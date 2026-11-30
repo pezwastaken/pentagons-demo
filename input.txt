@@ -1,6 +1,2 @@
-int a = input(0,10);
-int b = input(0,10);
-if (a < b) {
-	assert (a < b);
-}
+int[] a = new int[5];
 

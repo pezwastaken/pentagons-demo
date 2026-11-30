@@ -190,8 +190,10 @@ static inline ExprId parse_input(Parser& parser) {
 static inline ExprId parse_new_array(Parser& parser) {
 
     Token kw = advance(parser);
-    if (!match(parser, TokenType::NEW)) {
-        parser.errors.push_back({.inner = "expected keyword `new` for array types"});
+    assert(kw.lexeme == "new" && kw.type == NEW);
+
+    if (!match(parser, TokenType::INTID)) {
+        parser.errors.push_back({.inner = "expected type `int` after `new` for arrays"});
         return ExprId {};
     }
 
@@ -224,7 +226,18 @@ static inline ExprId parse_atom(Parser& parser) {
     case NUMBER:
     case FALSE:
     case TRUE: return make_literal(parser, advance(parser));
-    case IDENTIFIER: return make_variable(parser, advance(parser));
+    case IDENTIFIER: {
+
+        Token identifier = advance(parser);
+        if (match(parser, TokenType::DOT)) {
+            // field access
+
+            // consume field accesses and store them in the `left` expr of the previous one
+
+        }
+
+        return make_variable(parser, identifier);
+    }
     case INPUT: return parse_input(parser);
     case NEW: return parse_new_array(parser);
     default:
@@ -237,14 +250,12 @@ static inline ExprId parse_unary(Parser& parser) {
     switch (peek(parser).type) {
 
     case MINUS:
-    case BANG:
-        {
+    case BANG: {
             Token op_token = advance(parser);
             ExprId inner = parse_expr(parser);
             return make_unary(parser, op_token, inner);
-        }
-    case LEFT_PAREN:
-        {
+    }
+    case LEFT_PAREN: {
             Token parens = advance(parser);
             ExprId inner = parse_expr(parser);
             ExprId res = make_unary(parser, parens, inner);
@@ -253,16 +264,10 @@ static inline ExprId parse_unary(Parser& parser) {
                 std::cout << "missing right paren" << std::endl;
             }
             return res;
-        }
-    case IDENTIFIER:
-    case NUMBER:
-    case FALSE:
-    case INPUT:
-    case TRUE: return parse_atom(parser);
-    default:
-        return ExprId {};
     }
-
+    default:
+        return parse_atom(parser);
+    }
 }
 
 // static inline Expr* parse_function_call(Parser& parser, Expr* fn_identifier) {
@@ -304,6 +309,7 @@ static inline ExprId parse_unary(Parser& parser) {
 
 static inline ExprId parse_expr(Parser& parser, i32 min_prec) {
 
+    std::cout << "parsing expr, peeking: " << peek(parser).lexeme << " with type: " << peek(parser).type << std::endl;
     ExprId left = parse_unary(parser);
 
     while (true) {
@@ -342,7 +348,7 @@ std::string dump_expr(const Ast& ast, ExprId expr_id) {
     case INPUT_EXPR:
         return " input (" + dump_expr(ast, expr.left) + ", " + dump_expr(ast, expr.right) + " ) ";
     case NEW_ARRAY_EXPR:
-        return " new array [" + dump_expr(ast, expr.left) + " ] ";
+        return " new array [ " + dump_expr(ast, expr.left) + " ] ";
     default:
         UNREACHABLE;
     }

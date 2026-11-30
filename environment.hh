@@ -66,7 +66,7 @@ struct AnalysisPersistentExtra {
 };
 
 template <class D>
-concept StateDomain = requires(const CFG& cfg, D::State s, std::string_view x, const Expr& e,
+concept StateDomain = requires(const CFG& cfg, D::State s, const std::string& x, const Expr& e,
         AnalysisPersistentExtra& extra) {
 
     { D::assign(cfg, s, x, e, extra) } -> std::same_as<typename D::State>;
@@ -95,7 +95,7 @@ struct NonRelational {
 
     struct State {
         AbstractElementKind kind = BOT;
-        std::map<std::string_view, V> env;
+        std::map<std::string, V> env;
         bool reachable = true;
     };
 
@@ -103,35 +103,38 @@ struct NonRelational {
         switch (e.kind) {
         case LITERAL_EXPR:
             return V::constant(e.token.literal.value.int_value);
-        case VARIABLE_EXPR:
-            {
-                if (s.env.find(e.token.lexeme) == s.env.end()) {
-                    std::cerr << "accessing non initialized variable `" << std::string(e.token.lexeme) << "`" << std::endl;
+        case VARIABLE_EXPR: {
+
+                std::string var_name = std::string(e.token.lexeme);
+                if (s.env.find(var_name) == s.env.end()) {
+                    std::cerr << "accessing non initialized variable `" << var_name << "`" << std::endl;
                     return V::bottom();
                 }
                 State res = s;
-                return res.env[e.token.lexeme];
+                return res.env[var_name];
             }
         case UNARY_EXPR:
             return V::unary(e, eval(cfg, s, cfg[e.left]));
-        case BINARY_EXPR:
-            {
+        case BINARY_EXPR: {
                 V eval_left = eval(cfg, s, cfg[e.left]);
                 V eval_right = eval(cfg, s, cfg[e.right]);
                 return V::binary(e, eval_left, eval_right);
             }
-        case INPUT_EXPR:
-            {
+        case INPUT_EXPR: {
                 V eval_left = eval(cfg, s, cfg[e.left]);
                 V eval_right = eval(cfg, s, cfg[e.right]);
                 return V::input_with_bounds(eval_left, eval_right);
+            }
+        case NEW_ARRAY_EXPR: {
+                V eval_length = eval(cfg, s, cfg[e.left]);
+                return eval_length;
             }
         default:
             return V::top();
         }
     }
 
-    static State assign(const CFG& cfg, const State& s, std::string_view name, const Expr& e,
+    static State assign(const CFG& cfg, const State& s, const std::string& name, const Expr& e,
             AnalysisPersistentExtra& extra) {
 
         if (e.type.type != INT) {
@@ -145,7 +148,7 @@ struct NonRelational {
         if (!V::is_bottom(value)) {
             res.kind = SOME;
 
-            std::string_view to_access = name;
+            std::string to_access = name;
 
             if (e.type.compound == ARRAY_TYPE) {
                 // value is the length of the array, initialize the `length` field
@@ -188,7 +191,7 @@ struct NonRelational {
         return out;
     }
 
-    static State set(const State& s, std::string_view name, V value) {
+    static State set(const State& s, const std::string& name, V value) {
         State res = s;
         res.kind = SOME;
         res.env[name] = value;
@@ -220,7 +223,8 @@ struct NonRelational {
                 return bot_state();
             }
 
-            return set(s, cfg[e.left].token.lexeme, filtered);
+            std::string var_name = std::string(cfg[e.left].token.lexeme);
+            return set(s, var_name, filtered);
         }
 
         return s;

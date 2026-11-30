@@ -11,7 +11,7 @@ typename D::State transfer_declaration(const CFG& cfg, typename D::State& entry_
 
     assert(n.stmt.kind == CFG_DECLARATION);
 
-    auto declaring_name = n.stmt.name.lexeme;
+    std::string declaring_name = std::string(n.stmt.name.lexeme);
     assert(declaring_name != "");
 
     typename D::State out = D::assign(cfg, entry_state, declaring_name, cfg[n.stmt.rhs], extra);
@@ -23,7 +23,7 @@ typename D::State transfer_assign(const CFG& cfg, typename D::State& entry_state
 
     assert(n.stmt.kind == CFG_ASSIGNMENT);
 
-    auto declaring_name = cfg[n.stmt.lhs].token.lexeme;
+    std::string declaring_name = std::string(cfg[n.stmt.lhs].token.lexeme);
     assert(declaring_name != "");
 
     typename D::State out = D::assign(cfg, entry_state, declaring_name, cfg[n.stmt.rhs], extra);

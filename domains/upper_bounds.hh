@@ -6,23 +6,23 @@
 struct SubDomain {
 
     struct Sub {
-        std::set<std::string_view> ub;
+        std::set<std::string> ub;
     };
 
     struct State {
-        std::map<std::string_view, Sub> env;
+        std::map<std::string, Sub> env;
         AbstractElementKind kind = BOT;
     };
 
 
-    static State assign(const CFG& cfg, const State& s, std::string_view name, const Expr& e, AnalysisPersistentExtra& extra) {
+    static State assign(const CFG& cfg, const State& s, const std::string& name, const Expr& e, AnalysisPersistentExtra& extra) {
 
         switch (e.kind) {
             case LITERAL_EXPR:
                 return forget(s, name);
             case VARIABLE_EXPR: {
 
-                std::string_view other = e.token.lexeme;
+                std::string other = std::string(e.token.lexeme);
                 // if name != e:
                 if (other != name) {
                     State res = {.env = s.env, .kind = SOME};
@@ -156,8 +156,8 @@ struct SubDomain {
 
             // `x < y`
 
-            std::string_view bin_left_var = cfg[e.left].token.lexeme;
-            std::string_view bin_right_var = cfg[e.right].token.lexeme;
+            std::string bin_left_var  = std::string(cfg[e.left].token.lexeme);
+            std::string bin_right_var = std::string(cfg[e.right].token.lexeme);
 
             State res = s;
 
@@ -195,8 +195,8 @@ struct SubDomain {
             return SAT_UNKNOWN;
         }
 
-        auto x = cfg[e.left].token.lexeme;
-        auto y = cfg[e.right].token.lexeme;
+        auto x = std::string(cfg[e.left].token.lexeme);
+        auto y = std::string(cfg[e.right].token.lexeme);
 
         switch (e.bin_op) {
 
@@ -243,7 +243,7 @@ struct SubDomain {
 
 private:
 
-    static State inner_assign_with_binary(const CFG& cfg, const State& s, std::string_view name, const Expr& e) {
+    static State inner_assign_with_binary(const CFG& cfg, const State& s, const std::string& name, const Expr& e) {
 
         const Expr& bin_left_expr = cfg[e.left];
         const Expr& bin_right_expr = cfg[e.right];
@@ -262,7 +262,7 @@ private:
             return forget(s, name);
         }
 
-        std::string_view bin_var = bin_left_expr.token.lexeme;
+        std::string bin_var = std::string(bin_left_expr.token.lexeme);
         bool is_same_var = name == bin_var;
         isize constant_value = bin_right_expr.token.literal.value.int_value;
 
@@ -296,7 +296,7 @@ private:
         return forget(s, name);
     }
 
-    static State forget(const State& s, std::string_view name) {
+    static State forget(const State& s, const std::string& name) {
         State res = s;
         res.env.erase(name);
         for (auto& entry : res.env) {
@@ -324,8 +324,8 @@ private:
         return true;
     }
 
-    static Satisfiability sub_satisfies_lt(const State& s, std::string_view x,
-            std::string_view y) {
+    static Satisfiability sub_satisfies_lt(const State& s, const std::string& x,
+            const std::string& y) {
 
         if (s.env.contains(x)) {
             const auto& x_upper_bounds = s.env.at(x);
