@@ -16,10 +16,10 @@ TEST_CASE("interval join", "[intervals]") {
     REQUIRE(res.high == 20);
 }
 
+TEST_CASE("constant array field access", "[intervals]") {
 
-TEST_CASE("interval array length", "[intervals]") {
-
-    std::string source = std::string("int[] a = new int[5];");
+    std::string source = std::string("int[] a = new int[5];") +
+            "int b = a.length;";
 
     std::vector<Token> tokens = scan_tokens(source);
     REQUIRE(!tokens.empty());
@@ -30,7 +30,7 @@ TEST_CASE("interval array length", "[intervals]") {
     CFG cfg = get_cfg(program);
     REQUIRE(!cfg.nodes.empty());
 
-    auto fixpoint_result = fixpoint_analyze<Pentagons>(cfg);
+    auto fixpoint_result = fixpoint_analyze<NonRelational<Interval>>(cfg);
 }
 
 

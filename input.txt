@@ -1,3 +1,4 @@
 int[] a = new int[5];
+int b = a.length;
 
 return 0;

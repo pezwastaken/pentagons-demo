@@ -354,8 +354,13 @@ std::string dump_expr(const Ast& ast, ExprId expr_id) {
     switch (expr.kind) {
     case LITERAL_EXPR:
         return std::string(expr.token.lexeme);
-    case VARIABLE_EXPR:
-        return std::string(expr.token.lexeme);
+    case VARIABLE_EXPR: {
+        std::string res = std::string(expr.token.lexeme);
+        if (expr.left.valid()) {
+            res = res + "." + dump_expr(ast, expr.left);
+        }
+        return res;
+    }
     case UNARY_EXPR:
         return " ( " + std::string(expr.token.lexeme) + dump_expr(ast, expr.left) + " ) ";
     case BINARY_EXPR:

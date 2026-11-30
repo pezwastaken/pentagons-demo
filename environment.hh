@@ -92,13 +92,8 @@ struct NonRelational {
             return V::constant(e.token.literal.value.int_value);
         case VARIABLE_EXPR: {
 
-                std::string var_name = std::string(e.token.lexeme);
-                if (s.env.find(var_name) == s.env.end()) {
-                    std::cerr << "accessing non initialized variable `" << var_name << "`" << std::endl;
-                    return V::bottom();
-                }
-                State res = s;
-                return res.env[var_name];
+                return access_identifier(cfg, s, e);
+
             }
         case UNARY_EXPR:
             return V::unary(e, eval(cfg, s, cfg[e.left]));
@@ -302,6 +297,28 @@ struct NonRelational {
 
     static bool is_reachable(const State& s) {
         return s.reachable;
+    }
+
+    static V access_identifier(const CFG& cfg, const State& s, const Expr& e) {
+
+        std::string base_identifier = std::string(e.token.lexeme);
+
+        std::string tmp = "";
+        ExprId cursor = e.left;
+        // field access, chain the accesses into a single identifier
+        while (cursor.valid()) {
+            tmp += "." + std::string(cfg[cursor].get_lexeme());
+            cursor = cfg[cursor].left;
+        }
+
+        const std::string full_identifier = base_identifier + tmp;
+
+        if (s.env.find(full_identifier) == s.env.end()) {
+            std::cerr << "accessing non initialized variable `" << full_identifier << "`" << std::endl;
+            return V::bottom();
+        }
+        State res = s;
+        return res.env[full_identifier];
     }
 
 };

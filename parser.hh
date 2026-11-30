@@ -64,6 +64,11 @@ struct Expr {
     BinaryOperatorKind bin_op;
     ExprId left;
     ExprId right;
+
+    std::string_view get_lexeme() const {
+        return token.lexeme;
+    }
+
 };
 
 struct ParseError {
