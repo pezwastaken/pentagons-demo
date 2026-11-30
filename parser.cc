@@ -229,14 +229,30 @@ static inline ExprId parse_atom(Parser& parser) {
     case IDENTIFIER: {
 
         Token identifier = advance(parser);
+        ExprId var_expr = make_variable(parser, identifier);
+
         if (match(parser, TokenType::DOT)) {
+
+            ExprId cursor = var_expr;
             // field access
 
             // consume field accesses and store them in the `left` expr of the previous one
 
+            if (check_eq(parser, TokenType::IDENTIFIER)) {
+                Token accessed_field_token = advance(parser);
+                ExprId field_expr = make_variable(parser, accessed_field_token);
+
+                parser.ast.get_expr_mut(cursor).left = field_expr;
+                cursor = field_expr;
+            }
+            else {
+                parser.errors.push_back({.inner = "expected identifier after `.`"});
+                return ExprId {};
+            }
         }
 
-        return make_variable(parser, identifier);
+        return var_expr;
+
     }
     case INPUT: return parse_input(parser);
     case NEW: return parse_new_array(parser);

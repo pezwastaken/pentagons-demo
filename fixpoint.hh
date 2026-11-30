@@ -7,26 +7,26 @@
 static constexpr u32 WIDENING_THRESHOLD = 20U;
 
 template <StateDomain D>
-typename D::State transfer_declaration(const CFG& cfg, typename D::State& entry_state, const Node& n, AnalysisPersistentExtra& extra) {
+typename D::State transfer_declaration(const CFG& cfg, typename D::State& entry_state, const Node& n) {
 
     assert(n.stmt.kind == CFG_DECLARATION);
 
     std::string declaring_name = std::string(n.stmt.name.lexeme);
     assert(declaring_name != "");
 
-    typename D::State out = D::assign(cfg, entry_state, declaring_name, cfg[n.stmt.rhs], extra);
+    typename D::State out = D::assign(cfg, entry_state, declaring_name, cfg[n.stmt.rhs]);
     return out;
 }
 
 template <StateDomain D>
-typename D::State transfer_assign(const CFG& cfg, typename D::State& entry_state, const Node& n, AnalysisPersistentExtra& extra) {
+typename D::State transfer_assign(const CFG& cfg, typename D::State& entry_state, const Node& n) {
 
     assert(n.stmt.kind == CFG_ASSIGNMENT);
 
     std::string declaring_name = std::string(cfg[n.stmt.lhs].token.lexeme);
     assert(declaring_name != "");
 
-    typename D::State out = D::assign(cfg, entry_state, declaring_name, cfg[n.stmt.rhs], extra);
+    typename D::State out = D::assign(cfg, entry_state, declaring_name, cfg[n.stmt.rhs]);
 
     return out;
 }
@@ -53,15 +53,15 @@ typename D::State transfer_assert(const CFG& cfg, typename D::State& entry_state
 }
 
 template <StateDomain D>
-typename D::State transfer(const CFG& cfg, typename D::State entry_state, CfgNodeId node_id, FixpointResult<D>& result, AnalysisPersistentExtra& extra) {
+typename D::State transfer(const CFG& cfg, typename D::State entry_state, CfgNodeId node_id, FixpointResult<D>& result) {
 
     const Node& n = cfg[node_id];
 
     switch (n.stmt.kind) {
     case CFG_DECLARATION:
-        return transfer_declaration<D>(cfg, entry_state, n, extra);
+        return transfer_declaration<D>(cfg, entry_state, n);
     case CFG_ASSIGNMENT:
-        return transfer_assign<D>(cfg, entry_state, n, extra);
+        return transfer_assign<D>(cfg, entry_state, n);
     case CFG_ASSERT:
         {
             TransferInfo t {.is_assert_sat = SAT_UNKNOWN };
@@ -158,8 +158,6 @@ FixpointResult<D> fixpoint_analyze(const CFG& cfg) {
     S entrypoint_state = D::initial_state();
     node_states[root] = entrypoint_state;
 
-    AnalysisPersistentExtra extra = AnalysisPersistentExtra::make_empty();
-
     while (!que.empty()) {
 
         CfgNodeId x = que.front();
@@ -171,7 +169,7 @@ FixpointResult<D> fixpoint_analyze(const CFG& cfg) {
 
         if (node.stmt.kind != CFG_EXPR_GUARD) {
 
-            S out_state = transfer<D>(cfg, entry_state, x, result, extra);
+            S out_state = transfer<D>(cfg, entry_state, x, result);
 
             if (node.true_edge.valid()) {
 
