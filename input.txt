@@ -1,4 +1,11 @@
+
 int[] a = new int[5];
-int b = a.length;
+int b = input(0, 10);
+
+if (b < a.length) {
+	assert (b < a.length);
+}
+
 
 return 0;
+

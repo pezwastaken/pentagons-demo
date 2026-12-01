@@ -22,12 +22,16 @@ struct SubDomain {
                 return forget(s, name);
             case VARIABLE_EXPR: {
 
-                std::string other = std::string(e.token.lexeme);
+                std::string other = cfg_get_full_identifier(cfg, e);
+
                 // if name != e:
                 if (other != name) {
                     State res = {.env = s.env, .kind = SOME};
                     forget(res, name);
-                    res.env[name] = res.env[other];
+
+                    if (res.env.contains(other) && !res.env[other].ub.empty()) {
+                        res.env[name] = res.env[other];
+                    }
 
                     // every z that has y in its ub, now also has x
                     for (auto& entry : res.env) {
@@ -156,8 +160,8 @@ struct SubDomain {
 
             // `x < y`
 
-            std::string bin_left_var  = std::string(cfg[e.left].token.lexeme);
-            std::string bin_right_var = std::string(cfg[e.right].token.lexeme);
+            std::string bin_left_var  = cfg_get_full_identifier(cfg, cfg[e.left]);
+            std::string bin_right_var = cfg_get_full_identifier(cfg, cfg[e.right]);
 
             State res = s;
 
@@ -195,8 +199,11 @@ struct SubDomain {
             return SAT_UNKNOWN;
         }
 
-        auto x = std::string(cfg[e.left].token.lexeme);
-        auto y = std::string(cfg[e.right].token.lexeme);
+        auto x = cfg_get_full_identifier(cfg, cfg[e.left]);
+        auto y = cfg_get_full_identifier(cfg, cfg[e.right]);
+
+        assert (x != "");
+        assert (y != "");
 
         switch (e.bin_op) {
 
@@ -262,7 +269,9 @@ private:
             return forget(s, name);
         }
 
-        std::string bin_var = std::string(bin_left_expr.token.lexeme);
+        std::string bin_var = cfg_get_full_identifier(cfg, bin_left_expr);
+        assert(bin_var != "");
+
         bool is_same_var = name == bin_var;
         isize constant_value = bin_right_expr.token.literal.value.int_value;
 

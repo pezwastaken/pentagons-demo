@@ -325,7 +325,6 @@ static inline ExprId parse_unary(Parser& parser) {
 
 static inline ExprId parse_expr(Parser& parser, i32 min_prec) {
 
-    std::cout << "parsing expr, peeking: " << peek(parser).lexeme << " with type: " << peek(parser).type << std::endl;
     ExprId left = parse_unary(parser);
 
     while (true) {

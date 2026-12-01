@@ -86,3 +86,18 @@ bool write_cfg_dot(const Ast& ast, const CFG& cfg, const char* path);
 
 std::string dump_cfg_as_text(CFG cfg);
 
+inline std::string cfg_get_full_identifier(const CFG& cfg, const Expr& e) {
+
+        std::string base_identifier = std::string(e.token.lexeme);
+        std::string tmp = "";
+
+        ExprId cursor = e.left;
+        // field access, chain the accesses into a single identifier
+        while (cursor.valid()) {
+            tmp += "." + std::string(cfg[cursor].get_lexeme());
+            cursor = cfg[cursor].left;
+        }
+
+        return base_identifier + tmp;
+}
+

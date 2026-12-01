@@ -1,5 +1,6 @@
 #pragma once
 
+#include "cfg.hh"
 #include <climits>
 #include <iostream>
 #include <map>
@@ -91,9 +92,7 @@ struct NonRelational {
         case LITERAL_EXPR:
             return V::constant(e.token.literal.value.int_value);
         case VARIABLE_EXPR: {
-
                 return access_identifier(cfg, s, e);
-
             }
         case UNARY_EXPR:
             return V::unary(e, eval(cfg, s, cfg[e.left]));
@@ -301,17 +300,7 @@ struct NonRelational {
 
     static V access_identifier(const CFG& cfg, const State& s, const Expr& e) {
 
-        std::string base_identifier = std::string(e.token.lexeme);
-
-        std::string tmp = "";
-        ExprId cursor = e.left;
-        // field access, chain the accesses into a single identifier
-        while (cursor.valid()) {
-            tmp += "." + std::string(cfg[cursor].get_lexeme());
-            cursor = cfg[cursor].left;
-        }
-
-        const std::string full_identifier = base_identifier + tmp;
+        const std::string full_identifier = cfg_get_full_identifier(cfg, e);
 
         if (s.env.find(full_identifier) == s.env.end()) {
             std::cerr << "accessing non initialized variable `" << full_identifier << "`" << std::endl;

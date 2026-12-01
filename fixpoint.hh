@@ -23,10 +23,10 @@ typename D::State transfer_assign(const CFG& cfg, typename D::State& entry_state
 
     assert(n.stmt.kind == CFG_ASSIGNMENT);
 
-    std::string declaring_name = std::string(cfg[n.stmt.lhs].token.lexeme);
-    assert(declaring_name != "");
+    std::string assigned_name = cfg_get_full_identifier(cfg, cfg[n.stmt.lhs]);
+    assert(assigned_name != "");
 
-    typename D::State out = D::assign(cfg, entry_state, declaring_name, cfg[n.stmt.rhs]);
+    typename D::State out = D::assign(cfg, entry_state, assigned_name, cfg[n.stmt.rhs]);
 
     return out;
 }
