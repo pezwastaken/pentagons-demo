@@ -229,12 +229,12 @@ static inline ExprId parse_atom(Parser& parser) {
     case IDENTIFIER: {
 
         Token identifier = advance(parser);
-        ExprId var_expr = make_variable(parser, identifier);
+        ExprId var_expr_id = make_variable(parser, identifier);
 
+        // field access
         if (match(parser, TokenType::DOT)) {
 
-            ExprId cursor = var_expr;
-            // field access
+            ExprId cursor = var_expr_id;
 
             // consume field accesses and store them in the `left` expr of the previous one
 
@@ -251,8 +251,29 @@ static inline ExprId parse_atom(Parser& parser) {
             }
         }
 
-        return var_expr;
+        // array access
+        if (match(parser, TokenType::LEFT_SQUARE)) {
 
+            ExprId access_index = parse_expr(parser);
+            if (!access_index.valid()) {
+                parser.errors.push_back({.inner = "expected expression between `[]`"});
+                return ExprId {};
+            }
+
+            if (!match(parser, TokenType::RIGHT_SQUARE)) {
+                parser.errors.push_back({.inner = "expected `]` after expression"});
+                return ExprId {};
+            }
+
+            // TODO: change var_expr into a unary operator and set the inner expression as left operand
+
+            Expr& var_expr = parser.ast.get_expr_mut(var_expr_id);
+            var_expr.left = access_index;
+            var_expr.kind = UNARY_EXPR;
+            var_expr.un_op = OP_UNARY_ARRAY_ACCESS;
+        }
+
+        return var_expr_id;
     }
     case INPUT: return parse_input(parser);
     case NEW: return parse_new_array(parser);
@@ -360,8 +381,12 @@ std::string dump_expr(const Ast& ast, ExprId expr_id) {
         }
         return res;
     }
-    case UNARY_EXPR:
-        return " ( " + std::string(expr.token.lexeme) + dump_expr(ast, expr.left) + " ) ";
+    case UNARY_EXPR: {
+        if (expr.un_op == OP_UNARY_ARRAY_ACCESS)
+            return " ( " + std::string(expr.token.lexeme) + " [ " + dump_expr(ast, expr.left) + " ] ) ";
+        else
+            return " ( " + std::string(expr.token.lexeme) + dump_expr(ast, expr.left) + " ) ";
+    }
     case BINARY_EXPR:
         return " ( " + std::string(expr.token.lexeme) + " " + dump_expr(ast, expr.left) + ", " +
             dump_expr(ast, expr.right) + " ) ";
