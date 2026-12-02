@@ -1,7 +1,7 @@
 #pragma once
 
 struct Check {
-    const Node& cfg_node;
+    CfgNodeId cfg_node;
     const Expr& expr;
 };
 

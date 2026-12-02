@@ -1,19 +1,19 @@
 #include <set>
 
-void visit_expr(const CFG& cfg, const Node& node, const Expr& expr, std::vector<Check>& pending_checks) {
+void visit_expr(const CFG& cfg, CfgNodeId node_id, const Expr& expr, std::vector<Check>& pending_checks) {
 
     switch (expr.kind) {
         case UNARY_EXPR:
-            visit_expr(cfg, node, cfg[expr.left], pending_checks);
+            visit_expr(cfg, node_id, cfg[expr.left], pending_checks);
             break;
         case BINARY_EXPR: {
             if (expr.bin_op == OP_BINARY_ARRAY_ACCESS) {
-                Check check_this_arr_access {.cfg_node = node, .expr = expr};
+                Check check_this_arr_access {.cfg_node = node_id, .expr = expr};
                 pending_checks.push_back(check_this_arr_access);
             }
             else {
-                visit_expr(cfg, node, cfg[expr.left], pending_checks);
-                visit_expr(cfg, node, cfg[expr.right], pending_checks);
+                visit_expr(cfg, node_id, cfg[expr.left], pending_checks);
+                visit_expr(cfg, node_id, cfg[expr.right], pending_checks);
             }
             break;
         }
@@ -48,19 +48,19 @@ std::vector<Check> find_array_access_checks(const CFG& cfg) {
 
         switch (cfg[n].stmt.kind) {
         case CFG_DECLARATION:
-            visit_expr(cfg, cfg[n], cfg[cfg[n].stmt.rhs], res);
+            visit_expr(cfg, n, cfg[cfg[n].stmt.rhs], res);
             break;
         case CFG_ASSIGNMENT:
-            visit_expr(cfg, cfg[n], cfg[cfg[n].stmt.rhs], res);
+            visit_expr(cfg, n, cfg[cfg[n].stmt.rhs], res);
             break;
         case CFG_EXPR:
-            visit_expr(cfg, cfg[n], cfg[cfg[n].stmt.expr], res);
+            visit_expr(cfg, n, cfg[cfg[n].stmt.expr], res);
             break;
         case CFG_EXPR_GUARD:
-            visit_expr(cfg, cfg[n], cfg[cfg[n].stmt.expr], res);
+            visit_expr(cfg, n, cfg[cfg[n].stmt.expr], res);
             break;
         case CFG_RETURN:
-            visit_expr(cfg, cfg[n], cfg[cfg[n].stmt.expr], res);
+            visit_expr(cfg, n, cfg[cfg[n].stmt.expr], res);
             break;
         case CFG_ASSERT:
             break;

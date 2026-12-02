@@ -11,5 +11,6 @@
 // #include "domains/upper_bounds.hh"
 // #include "domains/pentagons.hh"
 #include "fixpoint.hh"
+#include "cfg_check_pass.hh"
 #include "html_dump.hh"
 
