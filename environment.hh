@@ -1,9 +1,9 @@
 #pragma once
 
-#include "cfg.hh"
 #include <climits>
 #include <iostream>
 #include <map>
+#include <array>
 
 enum AbstractElementKind {
     BOT,
@@ -31,10 +31,9 @@ inline Satisfiability sat_negate(Satisfiability x) {
     return SAT_UNKNOWN;
 }
 
-
 template <class V>
 concept ValueDomain = requires (V a, V b, isize n, const Expr& unary, const Expr& binary,
-                                BinaryOperatorKind op) {
+                                BinaryOperatorKind bin_op) {
 
     { V::bottom() } -> std::same_as<V>;
     { V::top() } -> std::same_as<V>;
@@ -43,6 +42,7 @@ concept ValueDomain = requires (V a, V b, isize n, const Expr& unary, const Expr
     { V::binary(binary, a, b) } -> std::same_as<V>;
     { V::input_with_bounds(a, b) } -> std::same_as<V>;
     { V::satisfies(binary, a, b) } -> std::same_as<Satisfiability>;
+    { V::satisfies_op(bin_op, a, b) } -> std::same_as<Satisfiability>;
     { V::join(a, b) } -> std::same_as<V>;
     { V::meet(a, b) } -> std::same_as<V>;
     { V::widening(a, b) } -> std::same_as<V>;
@@ -50,7 +50,7 @@ concept ValueDomain = requires (V a, V b, isize n, const Expr& unary, const Expr
     { V::is_bottom(a) } -> std::same_as<bool>;
     { V::is_top(a) } -> std::same_as<bool>;
     { V::leq(a, b) } -> std::same_as<bool>;
-    { V::filter(op, a, b) } -> std::same_as<V>;
+    { V::filter(bin_op, a, b) } -> std::same_as<V>;
 };
 
 
@@ -78,6 +78,9 @@ concept StateDomain = requires(const CFG& cfg, D::State s, const std::string& x,
 
 };
 
+
+// non relational domain interface
+
 template <ValueDomain V>
 struct NonRelational {
 
@@ -92,24 +95,39 @@ struct NonRelational {
         case LITERAL_EXPR:
             return V::constant(e.token.literal.value.int_value);
         case VARIABLE_EXPR: {
-                return access_identifier(cfg, s, e);
-            }
+            const std::string identifier = cfg_get_full_identifier(cfg, e);
+            return access_identifier(s, identifier);
+        }
         case UNARY_EXPR:
             return V::unary(e, eval(cfg, s, cfg[e.left]));
         case BINARY_EXPR: {
-                V eval_left = eval(cfg, s, cfg[e.left]);
-                V eval_right = eval(cfg, s, cfg[e.right]);
-                return V::binary(e, eval_left, eval_right);
-            }
+            V eval_left = eval(cfg, s, cfg[e.left]);
+            V eval_right = eval(cfg, s, cfg[e.right]);
+
+            // if (e.bin_op == OP_BINARY_ARRAY_ACCESS) {
+            //
+            //     std::string array_length_identifier = std::string(cfg[e.left].get_lexeme()) + ".length";
+            //     V array_length = access_identifier(cfg, s, array_length_identifier);
+            //
+            //     Satisfiability is_within_bounds_lt = V::satisfies_op(OP_BINARY_LT, eval_right, array_length);
+            //
+            //     if (is_within_bounds_lt != Satisfiability::SAT_SAT) {
+            //         event_que.push_back(DomainEvent {.message = "array access may be out of bounds", .sat = is_within_bounds_lt});
+            //     }
+            //
+            // }
+
+            return V::binary(e, eval_left, eval_right);
+        }
         case INPUT_EXPR: {
-                V eval_left = eval(cfg, s, cfg[e.left]);
-                V eval_right = eval(cfg, s, cfg[e.right]);
-                return V::input_with_bounds(eval_left, eval_right);
-            }
+            V eval_left = eval(cfg, s, cfg[e.left]);
+            V eval_right = eval(cfg, s, cfg[e.right]);
+            return V::input_with_bounds(eval_left, eval_right);
+        }
         case NEW_ARRAY_EXPR: {
-                V eval_length = eval(cfg, s, cfg[e.left]);
-                return eval_length;
-            }
+            V eval_length = eval(cfg, s, cfg[e.left]);
+            return eval_length;
+        }
         default:
             return V::top();
         }
@@ -298,24 +316,15 @@ struct NonRelational {
         return s.reachable;
     }
 
-    static V access_identifier(const CFG& cfg, const State& s, const Expr& e) {
+    static V access_identifier(const State& s, const std::string& identifier) {
 
-        const std::string full_identifier = cfg_get_full_identifier(cfg, e);
-
-        if (s.env.find(full_identifier) == s.env.end()) {
-            std::cerr << "accessing non initialized variable `" << full_identifier << "`" << std::endl;
+        if (s.env.find(identifier) == s.env.end()) {
+            std::cerr << "accessing non initialized variable `" << identifier << "`" << std::endl;
             return V::bottom();
         }
         State res = s;
-        return res.env[full_identifier];
+        return res.env[identifier];
     }
 
-};
-
-
-template <StateDomain D>
-struct FixpointResult {
-    std::map<CfgNodeId, typename D::State> node_states;
-    std::map<CfgNodeId, Satisfiability> asserts_sat;
 };
 

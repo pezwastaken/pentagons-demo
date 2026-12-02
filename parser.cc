@@ -265,12 +265,9 @@ static inline ExprId parse_atom(Parser& parser) {
                 return ExprId {};
             }
 
-            // TODO: change var_expr into a unary operator and set the inner expression as left operand
-
-            Expr& var_expr = parser.ast.get_expr_mut(var_expr_id);
-            var_expr.left = access_index;
-            var_expr.kind = UNARY_EXPR;
-            var_expr.un_op = OP_UNARY_ARRAY_ACCESS;
+            // create a new binary op to access the array, left is the variable, right is the idx
+            ExprId res = make_binary(parser, DEFAULT_TOKEN, OP_BINARY_ARRAY_ACCESS, var_expr_id, access_index);
+            return res;
         }
 
         return var_expr_id;
@@ -382,14 +379,13 @@ std::string dump_expr(const Ast& ast, ExprId expr_id) {
         return res;
     }
     case UNARY_EXPR: {
-        if (expr.un_op == OP_UNARY_ARRAY_ACCESS)
-            return " ( " + std::string(expr.token.lexeme) + " [ " + dump_expr(ast, expr.left) + " ] ) ";
-        else
-            return " ( " + std::string(expr.token.lexeme) + dump_expr(ast, expr.left) + " ) ";
+        return " ( " + std::string(expr.token.lexeme) + dump_expr(ast, expr.left) + " ) ";
     }
     case BINARY_EXPR:
-        return " ( " + std::string(expr.token.lexeme) + " " + dump_expr(ast, expr.left) + ", " +
-            dump_expr(ast, expr.right) + " ) ";
+        if (expr.bin_op == OP_BINARY_ARRAY_ACCESS)
+            return " ( " + dump_expr(ast, expr.left) + " [ " + dump_expr(ast, expr.right) + " ] ) ";
+        else
+            return " ( " + std::string(expr.token.lexeme) + " " + dump_expr(ast, expr.left) + ", " + dump_expr(ast, expr.right) + " ) ";
     case INPUT_EXPR:
         return " input (" + dump_expr(ast, expr.left) + ", " + dump_expr(ast, expr.right) + " ) ";
     case NEW_ARRAY_EXPR:

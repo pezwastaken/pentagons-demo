@@ -6,6 +6,21 @@
 
 static constexpr u32 WIDENING_THRESHOLD = 20U;
 
+// struct Warning {
+//     std::string message;
+//     const Node* at_cfg_node;
+// };
+//
+// using Warnings = std::map<std::string, Warning>;
+
+template <StateDomain D>
+struct FixpointResult {
+    std::map<CfgNodeId, typename D::State> node_states;
+    std::map<CfgNodeId, Satisfiability> asserts_sat;
+    // Warnings warnings;
+};
+
+
 template <StateDomain D>
 typename D::State transfer_declaration(const CFG& cfg, typename D::State& entry_state, const Node& n) {
 
@@ -62,13 +77,12 @@ typename D::State transfer(const CFG& cfg, typename D::State entry_state, CfgNod
         return transfer_declaration<D>(cfg, entry_state, n);
     case CFG_ASSIGNMENT:
         return transfer_assign<D>(cfg, entry_state, n);
-    case CFG_ASSERT:
-        {
+    case CFG_ASSERT: {
             TransferInfo t {.is_assert_sat = SAT_UNKNOWN };
             typename D::State res_state = transfer_assert<D>(cfg, entry_state, cfg[n.stmt.expr], t);
             result.asserts_sat[node_id] = t.is_assert_sat;
             return res_state;
-        }
+    }
     case CFG_EXPR_GUARD:
         UNREACHABLE;
     case CFG_EXPR:

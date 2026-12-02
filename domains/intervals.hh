@@ -40,6 +40,7 @@ struct Interval {
     }
 
     static Interval binary(const Expr& binary, Interval a, Interval b) {
+
         switch (binary.bin_op) {
 
         case OP_BINARY_ADD:
@@ -57,7 +58,8 @@ struct Interval {
         case OP_BINARY_GE:
         case OP_BINARY_LOG_AND:
         case OP_BINARY_LOG_OR:
-          break;
+        case OP_BINARY_ARRAY_ACCESS:
+            break;
         }
 
         return top();
@@ -70,7 +72,11 @@ struct Interval {
     }
 
     static Satisfiability satisfies(const Expr& binary, Interval a, Interval b) {
-        switch (binary.bin_op) {
+        return satisfies_op(binary.bin_op, a, b);
+    }
+
+    static Satisfiability satisfies_op(BinaryOperatorKind kind, Interval a, Interval b) {
+        switch (kind) {
 
         case OP_BINARY_EQ:
             return interval_eq(a, b);
@@ -88,7 +94,6 @@ struct Interval {
             return Satisfiability::SAT_UNKNOWN;
         }
     }
-
 
     static Interval join(Interval a, Interval b) {
         if (a.kind == TOP || b.kind == TOP)
@@ -275,14 +280,13 @@ private:
         if (is_bottom(a) || is_bottom(b))
             return Satisfiability::SAT_BOT;
 
-        Interval glb = meet(a, b);
-        if (is_bottom(glb))
-            return Satisfiability::SAT_UNSAT;
-        if (is_top(glb))
-            return Satisfiability::SAT_UNKNOWN;
-
-        if (equal_check(glb, b))
+        if (a.high <= b.low) {
             return Satisfiability::SAT_SAT;
+        }
+
+        if (a.low > b.high) {
+            return Satisfiability::SAT_UNSAT;
+        }
 
         return Satisfiability::SAT_UNKNOWN;
     }

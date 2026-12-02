@@ -43,12 +43,14 @@ int main() {
     std::cout << "===============\n\n" << std::endl;
     std::cout << cfg_text << std::endl;
 
+    std::vector<Check> pending_array_access_checks = find_array_access_checks(cfg);
+
     // bool done = write_cfg_dot(*program.ast, cfg, "out.dot");
     // if (!done) {
     //     std::cerr << "
     // }
 
-    // auto fixpoint_result = fixpoint_analyze<Pentagons>(cfg);
+    // auto fixpoint_result = fixpoint_analyze<NonRelational<Interval>>(cfg);
     //
     // std::cout << "have results for " << fixpoint_result.asserts_sat.size() << " asserts" << std::endl;
     //

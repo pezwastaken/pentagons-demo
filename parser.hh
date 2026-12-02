@@ -37,7 +37,6 @@ enum UnaryOperatorKind {
     OP_UNARY_ASSERT,
     OP_UNARY_INPUT_INT,
     OP_UNARY_INPUT_STRING,
-    OP_UNARY_ARRAY_ACCESS,
 };
 
 enum BinaryOperatorKind {
@@ -53,6 +52,7 @@ enum BinaryOperatorKind {
     OP_BINARY_GE,
     OP_BINARY_LOG_AND,
     OP_BINARY_LOG_OR,
+    OP_BINARY_ARRAY_ACCESS,
 };
 
 struct Expr {

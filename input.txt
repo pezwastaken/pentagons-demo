@@ -1,8 +1,12 @@
 
-int[] a = new int[5];
-int b = input(0, 10);
+int n = input(0, 100);
+int[] a = new int[10];
 
-int c = a[2];
+int i = input(0,50);
+
+int c = a[0];
+
+assert (c > 0);
 
 return 0;
 
