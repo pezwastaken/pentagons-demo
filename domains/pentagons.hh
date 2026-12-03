@@ -12,7 +12,7 @@ struct Pentagons {
         SubsState s;
     };
 
-    static State assign(const CFG& cfg, State entry, const std::string& name, const Expr& e) {
+    static State assign(const CFG& cfg, State entry, const std::string& name, const CFGExpr& e) {
 
         IntervalsState b_out = Intervals::assign(cfg, entry.b, name, e);
         SubsState s_out = SubDomain::assign(cfg, entry.s, name, e);
@@ -21,7 +21,7 @@ struct Pentagons {
         return res;
     }
 
-    static State assume(const CFG& cfg, State entry, const Expr& e) {
+    static State assume(const CFG& cfg, State entry, const CFGExpr& e) {
         IntervalsState b_out = Intervals::assume(cfg, entry.b, e);
         SubsState s_out = SubDomain::assume(cfg, entry.s, e);
         State res = make(b_out, s_out);
@@ -29,7 +29,7 @@ struct Pentagons {
         return res;
     }
 
-    static Satisfiability satisfies(const CFG& cfg, const State& s, const Expr& e) {
+    static Satisfiability satisfies(const CFG& cfg, const State& s, const CFGExpr& e) {
         Satisfiability intervals_sat = Intervals::satisfies(cfg, s.b, e);
         if (intervals_sat == SAT_UNKNOWN) {
             return SubDomain::satisfies(cfg, s.s, e);

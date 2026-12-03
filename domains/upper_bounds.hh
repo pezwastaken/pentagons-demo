@@ -15,12 +15,12 @@ struct SubDomain {
     };
 
 
-    static State assign(const CFG& cfg, const State& s, const std::string& name, const Expr& e) {
+    static State assign(const CFG& cfg, const State& s, const std::string& name, const CFGExpr& e) {
 
         switch (e.kind) {
-            case LITERAL_EXPR:
+            case CFG_EXPR_LITERAL:
                 return forget(s, name);
-            case VARIABLE_EXPR: {
+            case CFG_EXPR_VARIABLE: {
 
                 std::string other = cfg_get_full_identifier(cfg, e);
 
@@ -43,12 +43,12 @@ struct SubDomain {
                 }
                 return s;
             }
-            case UNARY_EXPR:
+            case CFG_EXPR_UNARY:
                 return forget(s, name);
-            case BINARY_EXPR:
+            case CFG_EXPR_BINARY:
                 return inner_assign_with_binary(cfg, s, name, e);
-            case FN_CALL:
-            case INPUT_EXPR:
+            case CFG_EXPR_FN_CALL:
+            case CFG_EXPR_INPUT:
             default: return forget(s, name);
         }
     }
@@ -143,15 +143,15 @@ struct SubDomain {
         return s.kind != BOT;
     }
 
-    static State assume(const CFG& cfg, const State& s, const Expr& e) {
+    static State assume(const CFG& cfg, const State& s, const CFGExpr& e) {
 
-        if (e.kind != BINARY_EXPR)
+        if (e.kind != CFG_EXPR_BINARY)
             return s;
 
         if (e.bin_op == OP_BINARY_LT) {
 
-            bool are_vars = (cfg[e.left].kind == VARIABLE_EXPR)
-                && (cfg[e.right].kind == VARIABLE_EXPR);
+            bool are_vars = (cfg[e.left].kind == CFG_EXPR_VARIABLE)
+                && (cfg[e.right].kind == CFG_EXPR_VARIABLE);
 
             if (!are_vars) {
                 std::cout << "< between exprs that are not both variables" << std::endl;
@@ -189,13 +189,13 @@ struct SubDomain {
         return s;
     }
 
-    static Satisfiability satisfies(const CFG& cfg, const State& s, const Expr& e) {
-        if (e.kind != BINARY_EXPR) {
+    static Satisfiability satisfies(const CFG& cfg, const State& s, const CFGExpr& e) {
+        if (e.kind != CFG_EXPR_BINARY) {
             return SAT_UNKNOWN;
         }
 
-        if (!(cfg[e.left].kind == VARIABLE_EXPR)
-                || !(cfg[e.right].kind == VARIABLE_EXPR)) {
+        if (!(cfg[e.left].kind == CFG_EXPR_VARIABLE)
+                || !(cfg[e.right].kind == CFG_EXPR_VARIABLE)) {
             return SAT_UNKNOWN;
         }
 
@@ -248,38 +248,25 @@ struct SubDomain {
         }
     }
 
-    static Satisfiability run_check(const CFG& cfg, const State& s, const Check& check) {
-
-        const Expr& e = check.expr;
-        assert(e.kind == BINARY_EXPR && e.bin_op == OP_BINARY_ARRAY_ACCESS);
-        std::string arr_length_id = std::string(cfg[e.left].get_lexeme()) + ".length";
-
-        assert(s.env.contains(arr_length_id));
-
-        // V arr_length = access_identifier(s, arr_length_id);
-        // V index = eval(cfg, s, cfg[e.right]);
-        // return satisfies(OP_BINARY_LT, index, arr_length);
-    }
-
     static State widening(const State& prev, const State& current) {
         return join(prev, current);
     }
 
 private:
 
-    static State inner_assign_with_binary(const CFG& cfg, const State& s, const std::string& name, const Expr& e) {
+    static State inner_assign_with_binary(const CFG& cfg, const State& s, const std::string& name, const CFGExpr& e) {
 
-        const Expr& bin_left_expr = cfg[e.left];
-        const Expr& bin_right_expr = cfg[e.right];
+        const CFGExpr& bin_left_expr = cfg[e.left];
+        const CFGExpr& bin_right_expr = cfg[e.right];
 
         // treat cases like `name = x + c`. Assignment with binary on the right
 
         State res = s;
 
-        if (bin_left_expr.kind != VARIABLE_EXPR) {
+        if (bin_left_expr.kind != CFG_EXPR_VARIABLE) {
             return forget(s, name);
         }
-        if (e.right.valid() && bin_right_expr.kind != LITERAL_EXPR) {
+        if (e.right.valid() && bin_right_expr.kind != CFG_EXPR_LITERAL) {
             return forget(s, name);
         }
         if (e.bin_op != OP_BINARY_ADD) {
@@ -290,7 +277,8 @@ private:
         assert(bin_var != "");
 
         bool is_same_var = name == bin_var;
-        isize constant_value = bin_right_expr.token.literal.value.int_value;
+        assert (bin_right_expr.value.type.type == INT);
+        isize constant_value = bin_right_expr.value.value.int_value;
 
         if (is_same_var && constant_value > 0) {
             res.env.erase(name);
