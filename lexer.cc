@@ -43,10 +43,10 @@ static inline Token new_token(Scanner& scanner, TokenType tt) {
     if (tt == NUMBER) {
         int value = std::stoi(std::string(lexeme));
         StaticType t = StaticType::make_no_compound(INT);
-        return Token(lexeme, Literal(t, &value), scanner.line, tt);
+        return Token(lexeme, Literal {.type = t, .value = {value}}, scanner.line, tt);
     }
 
-    return Token(lexeme, Literal(), scanner.line, tt);
+    return Token(lexeme, Literal {}, scanner.line, tt);
 }
 
 

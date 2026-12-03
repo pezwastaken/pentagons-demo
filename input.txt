@@ -2,7 +2,7 @@
 int n = input(10, 100);
 int[] a = new int[n];
 
-int i = input(9, 100);
+int i = input(0, 9);
 
 int c = a[i];
 

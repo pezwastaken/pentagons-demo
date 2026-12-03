@@ -4,6 +4,66 @@ struct SyntheticPP {
     u32 line;
 };
 
+struct CFGExprId {
+    usize id = SIZE_MAX;
+
+    bool valid() const {
+        return id != SIZE_MAX;
+    }
+
+    bool operator<(const CFGExprId& other) const {
+        return id < other.id;
+    }
+};
+
+enum CFGExprKind {
+
+    CFG_EXPR_LITERAL,
+    CFG_EXPR_VARIABLE,
+    CFG_EXPR_UNARY,
+    CFG_EXPR_BINARY,
+    CFG_EXPR_FN_CALL,
+    CFG_EXPR_INPUT,
+    CFG_EXPR_NEW_ARRAY,
+    CFG_EXPR_FIELD_ACCESS,
+
+};
+
+inline CFGExprKind ast_expr_kind_to_cfg(ExprKind k) {
+    switch (k) {
+    case LITERAL_EXPR:
+        return CFG_EXPR_LITERAL;
+    case VARIABLE_EXPR:
+        return CFG_EXPR_VARIABLE;
+    case UNARY_EXPR:
+        return CFG_EXPR_UNARY;
+    case BINARY_EXPR:
+        return CFG_EXPR_BINARY;
+    case FN_CALL:
+        return CFG_EXPR_FN_CALL;
+    case INPUT_EXPR:
+        return CFG_EXPR_INPUT;
+    case NEW_ARRAY_EXPR:
+        return CFG_EXPR_NEW_ARRAY;
+    }
+    UNREACHABLE;
+}
+
+struct CFGExpr {
+
+    CFGExprKind kind;
+    StaticType type;
+
+    UnaryOperatorKind un_op;
+    BinaryOperatorKind bin_op;
+
+    std::string identifier; // used by variables
+    Literal value;          //used by literals
+
+    CFGExprId left;
+    CFGExprId right;
+};
+
 enum CFGStmtKind {
     CFG_DECLARATION,
     CFG_ASSIGNMENT,
@@ -14,14 +74,13 @@ enum CFGStmtKind {
     CFG_NOP,
 };
 
-
 struct CFGStmt {
 
     Token name; // declaration
-    ExprId lhs; // assignments   / true edge of guard
-    ExprId rhs; // assignments/declarations  / false edge of guard
+    CFGExprId lhs; // assignments   / true edge of guard
+    CFGExprId rhs; // assignments/declarations  / false edge of guard
 
-    ExprId expr; // expressions and guards
+    CFGExprId expr; // expressions and guards
 
     CFGStmtKind kind = CFG_NOP;
 };
@@ -53,16 +112,28 @@ struct Node {
 struct CFG {
 
     std::vector<Node> nodes;
+    std::vector<CFGExpr> exprs;
 
     CfgNodeId add(const Node& n) {
         nodes.push_back(n);
         return {nodes.size() - 1};
     }
 
+    CFGExprId add(const CFGExpr& n) {
+        exprs.push_back(n);
+        return {exprs.size() - 1};
+    }
+
     const Node& operator[](CfgNodeId id) const {
         assert(id.valid());
         assert(id.id < nodes.size());
         return nodes[id.id];
+    }
+
+    const CFGExpr& operator[](CFGExprId id) const {
+        assert(id.valid());
+        assert(id.id < exprs.size());
+        return exprs[id.id];
     }
 
     const Expr& operator[](ExprId id) const {
@@ -80,24 +151,27 @@ struct CFG {
 
 CFG get_cfg(ParsedProgram& program);
 
+CFGExprId ast_expr_to_cfg(CFG& cfg, const Expr& e);
+
 Expr expr_negate(const Expr& e);
 
-bool write_cfg_dot(const Ast& ast, const CFG& cfg, const char* path);
+// bool write_cfg_dot(const Ast& ast, const CFG& cfg, const char* path);
 
 std::string dump_cfg_as_text(CFG cfg);
 
-inline std::string cfg_get_full_identifier(const CFG& cfg, const Expr& e) {
+inline std::string cfg_get_full_identifier(const CFG& cfg, const CFGExpr& e) {
 
-        std::string base_identifier = std::string(e.token.lexeme);
-        std::string tmp = "";
+        std::string base_identifier = e.identifier;
 
-        ExprId cursor = e.left;
-        // field access, chain the accesses into a single identifier
-        while (cursor.valid()) {
-            tmp += "." + std::string(cfg[cursor].get_lexeme());
-            cursor = cfg[cursor].left;
+        if (e.kind == CFG_EXPR_FIELD_ACCESS) {
+            std::string tmp = "";
+            return cfg_get_full_identifier(cfg, cfg[e.left]) + "." + cfg_get_full_identifier(cfg, cfg[e.right]);
+        }
+        else {
+            assert (e.kind == CFG_EXPR_VARIABLE);
+            return base_identifier;
         }
 
-        return base_identifier + tmp;
+        return base_identifier;
 }
 

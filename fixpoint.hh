@@ -47,7 +47,7 @@ typename D::State transfer_assign(const CFG& cfg, typename D::State& entry_state
 }
 
 template <StateDomain D>
-typename D::State transfer_assume(const CFG& cfg, typename D::State& entry_state, const Expr& e) {
+typename D::State transfer_assume(const CFG& cfg, typename D::State& entry_state, const CFGExpr& e) {
 
     typename D::State out = D::assume(cfg, entry_state, e);
     return out;
@@ -59,7 +59,7 @@ struct TransferInfo {
 };
 
 template <StateDomain D>
-typename D::State transfer_assert(const CFG& cfg, typename D::State& entry_state, const Expr& e, TransferInfo& assert_info) {
+typename D::State transfer_assert(const CFG& cfg, typename D::State& entry_state, const CFGExpr& e, TransferInfo& assert_info) {
 
     Satisfiability sat = D::satisfies(cfg,  entry_state, e);
     assert_info.is_assert_sat = sat;

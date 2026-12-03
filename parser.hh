@@ -53,6 +53,7 @@ enum BinaryOperatorKind {
     OP_BINARY_LOG_AND,
     OP_BINARY_LOG_OR,
     OP_BINARY_ARRAY_ACCESS,
+    OP_BINARY_SYNTHETIC_WITHIN_BOUNDS,
 };
 
 struct Expr {

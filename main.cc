@@ -11,7 +11,6 @@ int main() {
     std::cout << source << std::endl;
     std::cout << "-------end source-------" << std::endl;
 
-
     std::vector<Token> tokens = scan_tokens(source);
 
     std::cout << "scanned " << tokens.size() << " tokens" << std::endl;
@@ -38,7 +37,7 @@ int main() {
 
     CFG cfg = get_cfg(program);
 
-    std::string cfg_text = cfg_dump_as_text(*program.ast, cfg);
+    std::string cfg_text = cfg_dump_as_text(cfg);
 
     std::cout << "===============\n\n" << std::endl;
     std::cout << cfg_text << std::endl;
@@ -46,9 +45,6 @@ int main() {
     std::vector<Check> pending_array_access_checks = find_array_access_checks(cfg);
 
     // bool done = write_cfg_dot(*program.ast, cfg, "out.dot");
-    // if (!done) {
-    //     std::cerr << "
-    // }
 
     auto fixpoint_result = fixpoint_analyze<NonRelational<Interval>>(cfg);
 

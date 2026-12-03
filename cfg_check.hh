@@ -2,8 +2,8 @@
 
 struct Check {
     CfgNodeId cfg_node;
-    const Expr& expr;
+    CFGExpr expr;
 };
 
-std::vector<Check> find_array_access_checks(const CFG& cfg);
+std::vector<Check> find_array_access_checks(CFG& cfg);
 

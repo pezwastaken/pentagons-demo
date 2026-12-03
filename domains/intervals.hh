@@ -30,7 +30,7 @@ struct Interval {
         return Interval {.kind = SOME, .low = n, .high = n};
     }
 
-    static Interval unary(const Expr& unary, Interval a) {
+    static Interval unary(const CFGExpr& unary, Interval a) {
         switch (unary.un_op) {
         case OP_UNARY_NEG:
             return interval_negate(a);
@@ -39,7 +39,7 @@ struct Interval {
         }
     }
 
-    static Interval binary(const Expr& binary, Interval a, Interval b) {
+    static Interval binary(const CFGExpr& binary, Interval a, Interval b) {
 
         switch (binary.bin_op) {
 
@@ -59,6 +59,7 @@ struct Interval {
         case OP_BINARY_LOG_AND:
         case OP_BINARY_LOG_OR:
         case OP_BINARY_ARRAY_ACCESS:
+        default:
             break;
         }
 
@@ -71,7 +72,7 @@ struct Interval {
         return Interval {.kind = SOME, .low = a.low, .high = b.high};
     }
 
-    static Satisfiability satisfies(const Expr& binary, Interval a, Interval b) {
+    static Satisfiability satisfies(const CFGExpr& binary, Interval a, Interval b) {
         return satisfies_op(binary.bin_op, a, b);
     }
 

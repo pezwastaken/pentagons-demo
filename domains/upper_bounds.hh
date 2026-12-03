@@ -239,9 +239,26 @@ struct SubDomain {
             return SAT_UNKNOWN;
         case OP_BINARY_LE:
             return SAT_UNKNOWN;
+        case OP_BINARY_SYNTHETIC_WITHIN_BOUNDS: {
+            x = x + ".length";
+            return sub_satisfies_lt(s, y, x);
+        }
         default:
             return SAT_UNKNOWN;
         }
+    }
+
+    static Satisfiability run_check(const CFG& cfg, const State& s, const Check& check) {
+
+        const Expr& e = check.expr;
+        assert(e.kind == BINARY_EXPR && e.bin_op == OP_BINARY_ARRAY_ACCESS);
+        std::string arr_length_id = std::string(cfg[e.left].get_lexeme()) + ".length";
+
+        assert(s.env.contains(arr_length_id));
+
+        // V arr_length = access_identifier(s, arr_length_id);
+        // V index = eval(cfg, s, cfg[e.right]);
+        // return satisfies(OP_BINARY_LT, index, arr_length);
     }
 
     static State widening(const State& prev, const State& current) {

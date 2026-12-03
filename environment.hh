@@ -3,7 +3,6 @@
 #include <climits>
 #include <iostream>
 #include <map>
-#include <array>
 
 enum AbstractElementKind {
     BOT,
@@ -31,7 +30,7 @@ inline Satisfiability sat_negate(Satisfiability x) {
     return SAT_UNKNOWN;
 }
 
-const char* sat_str(Satisfiability s) {
+inline const char* sat_str(Satisfiability s) {
     switch (s) {
     case SAT_UNKNOWN:
         return "UNKNOWN";
@@ -47,7 +46,7 @@ const char* sat_str(Satisfiability s) {
 }
 
 template <class V>
-concept ValueDomain = requires (V a, V b, isize n, const Expr& unary, const Expr& binary,
+concept ValueDomain = requires (V a, V b, isize n, const CFGExpr& unary, const CFGExpr& binary,
                                 BinaryOperatorKind bin_op) {
 
     { V::bottom() } -> std::same_as<V>;
@@ -70,8 +69,7 @@ concept ValueDomain = requires (V a, V b, isize n, const Expr& unary, const Expr
 
 
 template <class D>
-concept StateDomain = requires(const CFG& cfg, D::State s, const std::string& x, const Expr& e,
-        const Check& check) {
+concept StateDomain = requires(const CFG& cfg, D::State s, const std::string& x, const CFGExpr& e) {
 
     { D::assign(cfg, s, x, e) } -> std::same_as<typename D::State>;
     { D::initial_state() } -> std::same_as<typename D::State>;
@@ -92,8 +90,6 @@ concept StateDomain = requires(const CFG& cfg, D::State s, const std::string& x,
     { D::satisfies(cfg, s, e) } -> std::same_as<Satisfiability>;
     { D::widening(s, s) } -> std::same_as<typename D::State>;
 
-    { D::run_check(cfg, s, check) } -> std::same_as<Satisfiability>;
-
 };
 
 
@@ -108,41 +104,33 @@ struct NonRelational {
         bool reachable = true;
     };
 
-    static V eval(const CFG& cfg, const State& s, const Expr& e) {
+    static V eval(const CFG& cfg, const State& s, const CFGExpr& e) {
         switch (e.kind) {
-        case LITERAL_EXPR:
-            return V::constant(e.token.literal.value.int_value);
-        case VARIABLE_EXPR: {
-            const std::string identifier = cfg_get_full_identifier(cfg, e);
-            return access_identifier(s, identifier);
+        case CFG_EXPR_LITERAL:
+            assert (e.value.type.type == INT);
+            return V::constant(e.value.value.int_value);
+        case CFG_EXPR_VARIABLE: {
+            assert (!e.left.valid());
+            assert (!e.right.valid());
+            return access_identifier(s, e.identifier);
         }
-        case UNARY_EXPR:
+        case CFG_EXPR_FIELD_ACCESS: {
+            const std::string full_identifier = cfg_get_full_identifier(cfg, e);
+            return access_identifier(s, full_identifier);
+        }
+        case CFG_EXPR_UNARY:
             return V::unary(e, eval(cfg, s, cfg[e.left]));
-        case BINARY_EXPR: {
+        case CFG_EXPR_BINARY: {
             V eval_left = eval(cfg, s, cfg[e.left]);
             V eval_right = eval(cfg, s, cfg[e.right]);
-
-            // if (e.bin_op == OP_BINARY_ARRAY_ACCESS) {
-            //
-            //     std::string array_length_identifier = std::string(cfg[e.left].get_lexeme()) + ".length";
-            //     V array_length = access_identifier(cfg, s, array_length_identifier);
-            //
-            //     Satisfiability is_within_bounds_lt = V::satisfies_op(OP_BINARY_LT, eval_right, array_length);
-            //
-            //     if (is_within_bounds_lt != Satisfiability::SAT_SAT) {
-            //         event_que.push_back(DomainEvent {.message = "array access may be out of bounds", .sat = is_within_bounds_lt});
-            //     }
-            //
-            // }
-
             return V::binary(e, eval_left, eval_right);
         }
-        case INPUT_EXPR: {
+        case CFG_EXPR_INPUT: {
             V eval_left = eval(cfg, s, cfg[e.left]);
             V eval_right = eval(cfg, s, cfg[e.right]);
             return V::input_with_bounds(eval_left, eval_right);
         }
-        case NEW_ARRAY_EXPR: {
+        case CFG_EXPR_NEW_ARRAY: {
             V eval_length = eval(cfg, s, cfg[e.left]);
             return eval_length;
         }
@@ -151,7 +139,7 @@ struct NonRelational {
         }
     }
 
-    static State assign(const CFG& cfg, const State& s, const std::string& name, const Expr& e) {
+    static State assign(const CFG& cfg, const State& s, const std::string& name, const CFGExpr& e) {
 
         if (e.type.type != INT) {
             return s;
@@ -169,7 +157,7 @@ struct NonRelational {
             if (e.type.compound == ARRAY_TYPE) {
                 // value is the length of the array, initialize the `length` field
                 // of the given name
-                to_access = std::string(name) + ".length";
+                to_access = name + ".length";
             }
 
             res.env[to_access] = value;
@@ -212,37 +200,29 @@ struct NonRelational {
         return res;
     }
 
-    static State assume(const CFG& cfg, const State& s, const Expr& e) {
+    static State assume(const CFG& cfg, const State& s, const CFGExpr& e) {
 
-        if (e.kind != BINARY_EXPR)
+        if (e.kind != CFG_EXPR_BINARY)
             return bot_state();
 
         return inner_assume(cfg, s, e);
     }
 
-    static Satisfiability satisfies(const CFG& cfg, const State& s, const Expr& e) {
+    static Satisfiability satisfies(const CFG& cfg, const State& s, const CFGExpr& e) {
+
+        Satisfiability res;
 
         V left_value = eval(cfg, s, cfg[e.left]);
         V right_value = eval(cfg, s, cfg[e.right]);
-        return V::satisfies(e,  left_value, right_value);
+
+        res = V::satisfies(e,  left_value, right_value);
+
+        return res;
     }
 
-    static Satisfiability run_check(const CFG& cfg, const State& s, const Check& check) {
+    static State inner_assume(const CFG& cfg, const State& s, const CFGExpr& e) {
 
-        const Expr& e = check.expr;
-        assert(e.kind == BINARY_EXPR && e.bin_op == OP_BINARY_ARRAY_ACCESS);
-        std::string arr_length_id = std::string(cfg[e.left].get_lexeme()) + ".length";
-
-        assert(s.env.contains(arr_length_id));
-
-        V arr_length = access_identifier(s, arr_length_id);
-        V index = eval(cfg, s, cfg[e.right]);
-        return V::satisfies_op(OP_BINARY_LT, index, arr_length);
-    }
-
-    static State inner_assume(const CFG& cfg, const State& s, const Expr& e) {
-
-        if (cfg[e.left].kind == VARIABLE_EXPR) {
+        if (cfg[e.left].kind == CFG_EXPR_VARIABLE) {
             V left_value = eval(cfg, s, cfg[e.left]);
             V right_value = eval(cfg, s, cfg[e.right]);
 
@@ -251,7 +231,7 @@ struct NonRelational {
                 return bot_state();
             }
 
-            std::string var_name = std::string(cfg[e.left].token.lexeme);
+            std::string var_name = cfg[e.left].identifier;
             return set(s, var_name, filtered);
         }
 
