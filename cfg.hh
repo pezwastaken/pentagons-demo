@@ -35,6 +35,8 @@ inline CFGExprKind ast_expr_kind_to_cfg(ExprKind k) {
         return CFG_EXPR_LITERAL;
     case VARIABLE_EXPR:
         return CFG_EXPR_VARIABLE;
+    case FIELD_ACCESS_EXPR:
+        return CFG_EXPR_FIELD_ACCESS;
     case UNARY_EXPR:
         return CFG_EXPR_UNARY;
     case BINARY_EXPR:

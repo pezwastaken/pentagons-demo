@@ -360,10 +360,12 @@ std::string dump_expr(const CFG& cfg, CFGExprId expr_id) {
         return expr.identifier;
     case CFG_EXPR_VARIABLE: {
         std::string res = expr.identifier;
-        if (expr.left.valid()) {
-            res = res + "." + dump_expr(cfg, expr.left);
-        }
         return res;
+    }
+    case CFG_EXPR_FIELD_ACCESS: {
+        assert (expr.left.valid());
+        assert (expr.right.valid());
+        return dump_expr(cfg, expr.left) + "." + dump_expr(cfg, expr.right);
     }
     case CFG_EXPR_UNARY: {
         return " ( " + expr.identifier + dump_expr(cfg, expr.left) + " ) ";

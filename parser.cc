@@ -234,16 +234,20 @@ static inline ExprId parse_atom(Parser& parser) {
         // field access
         if (match(parser, TokenType::DOT)) {
 
-            ExprId cursor = var_expr_id;
-
             // consume field accesses and store them in the `left` expr of the previous one
 
             if (check_eq(parser, TokenType::IDENTIFIER)) {
                 Token accessed_field_token = advance(parser);
                 ExprId field_expr = make_variable(parser, accessed_field_token);
 
-                parser.ast.get_expr_mut(cursor).left = field_expr;
-                cursor = field_expr;
+                Expr field_access_expr {};
+                field_access_expr.kind = FIELD_ACCESS_EXPR;
+                field_access_expr.token = DEFAULT_TOKEN;
+                field_access_expr.type = StaticType::make_no_compound(INT);
+                field_access_expr.left = var_expr_id;
+                field_access_expr.right = field_expr;
+
+                return parser.ast.add(field_access_expr);
             }
             else {
                 parser.errors.push_back({.inner = "expected identifier after `.`"});
@@ -372,11 +376,15 @@ std::string dump_expr(const Ast& ast, ExprId expr_id) {
     case LITERAL_EXPR:
         return std::string(expr.token.lexeme);
     case VARIABLE_EXPR: {
+        assert(!expr.left.valid());
+        assert(!expr.right.valid());
         std::string res = std::string(expr.token.lexeme);
-        if (expr.left.valid()) {
-            res = res + "." + dump_expr(ast, expr.left);
-        }
         return res;
+    }
+    case FIELD_ACCESS_EXPR: {
+        assert(expr.left.valid());
+        assert(expr.right.valid());
+        return dump_expr(ast, expr.left) + "." + dump_expr(ast, expr.right);
     }
     case UNARY_EXPR: {
         return " ( " + std::string(expr.token.lexeme) + dump_expr(ast, expr.left) + " ) ";

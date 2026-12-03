@@ -29,6 +29,7 @@ enum ExprKind {
     FN_CALL,
     INPUT_EXPR,
     NEW_ARRAY_EXPR,
+    FIELD_ACCESS_EXPR,
 };
 
 enum UnaryOperatorKind {
