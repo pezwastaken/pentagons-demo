@@ -31,6 +31,21 @@ inline Satisfiability sat_negate(Satisfiability x) {
     return SAT_UNKNOWN;
 }
 
+const char* sat_str(Satisfiability s) {
+    switch (s) {
+    case SAT_UNKNOWN:
+        return "UNKNOWN";
+    case SAT_SAT:
+        return "SAT";
+    case SAT_UNSAT:
+        return "UNSAT";
+    case SAT_BOT:
+        return "BOTTOM";
+    default:
+        UNREACHABLE;
+    }
+}
+
 template <class V>
 concept ValueDomain = requires (V a, V b, isize n, const Expr& unary, const Expr& binary,
                                 BinaryOperatorKind bin_op) {
@@ -55,7 +70,8 @@ concept ValueDomain = requires (V a, V b, isize n, const Expr& unary, const Expr
 
 
 template <class D>
-concept StateDomain = requires(const CFG& cfg, D::State s, const std::string& x, const Expr& e) {
+concept StateDomain = requires(const CFG& cfg, D::State s, const std::string& x, const Expr& e,
+        const Check& check) {
 
     { D::assign(cfg, s, x, e) } -> std::same_as<typename D::State>;
     { D::initial_state() } -> std::same_as<typename D::State>;
@@ -75,6 +91,8 @@ concept StateDomain = requires(const CFG& cfg, D::State s, const std::string& x,
     { D::assume(cfg, s, e) } -> std::same_as<typename D::State>;
     { D::satisfies(cfg, s, e) } -> std::same_as<Satisfiability>;
     { D::widening(s, s) } -> std::same_as<typename D::State>;
+
+    { D::run_check(cfg, s, check) } -> std::same_as<Satisfiability>;
 
 };
 
@@ -203,9 +221,23 @@ struct NonRelational {
     }
 
     static Satisfiability satisfies(const CFG& cfg, const State& s, const Expr& e) {
-            V left_value = eval(cfg, s, cfg[e.left]);
-            V right_value = eval(cfg, s, cfg[e.right]);
-            return V::satisfies(e,  left_value, right_value);
+
+        V left_value = eval(cfg, s, cfg[e.left]);
+        V right_value = eval(cfg, s, cfg[e.right]);
+        return V::satisfies(e,  left_value, right_value);
+    }
+
+    static Satisfiability run_check(const CFG& cfg, const State& s, const Check& check) {
+
+        const Expr& e = check.expr;
+        assert(e.kind == BINARY_EXPR && e.bin_op == OP_BINARY_ARRAY_ACCESS);
+        std::string arr_length_id = std::string(cfg[e.left].get_lexeme()) + ".length";
+
+        assert(s.env.contains(arr_length_id));
+
+        V arr_length = access_identifier(s, arr_length_id);
+        V index = eval(cfg, s, cfg[e.right]);
+        return V::satisfies_op(OP_BINARY_LT, index, arr_length);
     }
 
     static State inner_assume(const CFG& cfg, const State& s, const Expr& e) {

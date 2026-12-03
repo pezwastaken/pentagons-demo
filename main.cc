@@ -50,30 +50,37 @@ int main() {
     //     std::cerr << "
     // }
 
-    // auto fixpoint_result = fixpoint_analyze<NonRelational<Interval>>(cfg);
-    //
-    // std::cout << "have results for " << fixpoint_result.asserts_sat.size() << " asserts" << std::endl;
-    //
-    // for (const auto& [node_id, sat] : fixpoint_result.asserts_sat) {
-    //
-    //     const Node& node = cfg[node_id];
-    //
-    //     switch (sat) {
-    //     case SAT_UNKNOWN:
-    //         std::cerr << "assert at line: " << node.pp.line << " MAY not hold" << std::endl;
-    //         break;
-    //     case SAT_SAT:
-    //         std::cerr << "assert at line: " << node.pp.line << " ALWAYS holds" << std::endl;
-    //         break;
-    //     case SAT_UNSAT:
-    //         std::cerr << "assert at line: " << node.pp.line << " NEVER holds" << std::endl;
-    //         break;
-    //     case SAT_BOT:
-    //         std::cerr << "assert at line: " << node.pp.line << " has bottom state" << std::endl;
-    //         break;
-    //     }
-    // }
-    //
+    auto fixpoint_result = fixpoint_analyze<NonRelational<Interval>>(cfg);
+
+    std::cout << "have results for " << fixpoint_result.asserts_sat.size() << " asserts" << std::endl;
+
+    for (const auto& [node_id, sat] : fixpoint_result.asserts_sat) {
+
+        const Node& node = cfg[node_id];
+
+        switch (sat) {
+        case SAT_UNKNOWN:
+            std::cerr << "assert at line: " << node.pp.line << " MAY not hold" << std::endl;
+            break;
+        case SAT_SAT:
+            std::cerr << "assert at line: " << node.pp.line << " ALWAYS holds" << std::endl;
+            break;
+        case SAT_UNSAT:
+            std::cerr << "assert at line: " << node.pp.line << " NEVER holds" << std::endl;
+            break;
+        case SAT_BOT:
+            std::cerr << "assert at line: " << node.pp.line << " has bottom state" << std::endl;
+            break;
+        }
+    }
+
+    auto array_checks_results = run_array_access_check(cfg, pending_array_access_checks, fixpoint_result);
+    for (usize i = 0U; i < array_checks_results.size(); ++i) {
+        Satisfiability sat = array_checks_results[i];
+        const Check& check = pending_array_access_checks[i];
+        std::cout << "array access at line: " << cfg[check.cfg_node].pp.line << " has sat result: " << sat_str(sat) << std::endl;
+    }
+
     // html_dump_fixpoint(cfg, fixpoint_result);
     //
     // arena_destroy(p.arena);

@@ -11,9 +11,9 @@
 #define OUT
 
 using i32 = int;
-using isize = long long;
+using isize = long;
 using u32 = unsigned int;
-using usize = unsigned long long;
+using usize = size_t;
 
 inline std::string read_file(std::string name) {
     std::ifstream t(name);
