@@ -124,9 +124,8 @@ inline ConstructionResult make_nop(CFG& cfg) {
     return r;
 }
 
-inline ConstructionResult make_block_node(CFG& cfg, ParsedProgram& program, const Stmt& s) {
-    assert(s.kind == BLOCK_STMT);
-    return inner_get_cfg(cfg, s.children, program);
+inline ConstructionResult make_block_node(CFG& cfg, ParsedProgram& program, const Block& b) {
+    return inner_get_cfg(cfg, b.inner_stmts, program);
 }
 
 Expr expr_negate(const Expr& e) {
@@ -164,7 +163,7 @@ inline ConstructionResult make_if(CFG& cfg, ParsedProgram& program, const Stmt& 
 
     assert(s.kind == IF_STMT);
 
-    Ast& ast = *program.ast;
+    Ast& ast = program.ast;
 
     Node node {};
     node.stmt.kind = CFG_EXPR_GUARD;
@@ -176,10 +175,10 @@ inline ConstructionResult make_if(CFG& cfg, ParsedProgram& program, const Stmt& 
     node.pp = SyntheticPP {id_tracker++};
 
     assert(s.as.if_stmt.then_branch.valid());
-    assert(ast[s.as.if_stmt.then_branch].kind == BLOCK_STMT);
 
     ConstructionResult then_branch_res =
         make_block_node(cfg, program, ast[s.as.if_stmt.then_branch]);
+
     ConstructionResult else_branch_res;
 
     if (s.as.if_stmt.else_branch.valid()) {
@@ -209,7 +208,7 @@ inline ConstructionResult make_while(CFG& cfg, ParsedProgram& program, const Stm
 
     assert(s.kind == WHILE_STMT);
 
-    Ast& ast = *program.ast;
+    Ast& ast = program.ast;
 
     Node node {};
     node.stmt.kind = CFG_EXPR_GUARD;
@@ -221,7 +220,6 @@ inline ConstructionResult make_while(CFG& cfg, ParsedProgram& program, const Stm
     node.pp = SyntheticPP {id_tracker++};
 
     assert(s.as.while_stmt.then_branch.valid());
-    assert(ast[s.as.while_stmt.then_branch].kind == BLOCK_STMT);
 
     CfgNodeId exit = make_nop(cfg).root;
 
@@ -250,7 +248,7 @@ ConstructionResult inner_get_cfg(CFG& cfg, const std::vector<StmtId>& stmt_list,
 
         assert(s_id.valid());
 
-        const auto& s = (*program.ast)[s_id];
+        const auto& s = program.ast[s_id];
 
         switch (s.kind) {
 
@@ -261,7 +259,9 @@ ConstructionResult inner_get_cfg(CFG& cfg, const std::vector<StmtId>& stmt_list,
         case RET_STMT: r = make_ret_node(cfg, s); break;
         case IF_STMT: r = make_if(cfg, program, s); break;
         case WHILE_STMT: r = make_while(cfg, program, s); break;
-        case BLOCK_STMT: r = make_block_node(cfg, program, s); break;
+        case BLOCK_STMT:
+            r = make_block_node(cfg, program, program.ast[s.as.block_stmt.block]);
+            break;
         default:
             UNREACHABLE;
         }
@@ -294,61 +294,6 @@ CFG get_cfg(ParsedProgram& program) {
     cfg.root = root;
     return cfg;
 }
-
-// static std::string label(const Ast& ast, const CFGStmt& s, usize id) {
-//
-//     switch (s.kind) {
-//         case CFG_DECLARATION:
-//             return "[" + std::to_string(id) + "]" + "decl " + std::string(s.name.lexeme) + (s.rhs.valid() ? " = " + dump_expr(ast, s.rhs) : std::string());
-//         case CFG_ASSIGNMENT:
-//             return "[" + std::to_string(id) + "]" + dump_expr(ast, s.lhs) + " = " + dump_expr(ast, s.rhs);
-//         case CFG_EXPR_GUARD:
-//         case CFG_EXPR:
-//             return "[" + std::to_string(id) + "]" + dump_expr(ast, s.expr);
-//         case CFG_RETURN:
-//             return "[" + std::to_string(id) + "]" + " return " + dump_expr(ast, s.expr);
-//         case CFG_ASSERT:
-//             return "[" + std::to_string(id) + "]" + " assert " + dump_expr(ast, s.expr);
-//         case CFG_NOP:
-//             return "[" + std::to_string(id) + "]" + " nop";
-//     }
-//     return "?";
-// }
-//
-//
-// bool write_cfg_dot(const Ast& ast, const CFG& cfg, const char* path) {
-//     FILE* f = fopen(path, "w");
-//     if (!f) return false;
-//
-//     CfgNodeId entry = cfg.root;
-//
-//     fputs("digraph CFG {\n  node [shape=box];\n", f);
-//
-//     std::set<CfgNodeId> seen;
-//     std::vector<CfgNodeId> todo{entry};
-//
-//     while (!todo.empty()) {
-//         CfgNodeId n = todo.back();
-//         todo.pop_back();
-//         if (!n.valid() || !seen.insert(n).second) continue;
-//
-//         bool branch = cfg[n].true_edge.valid() && cfg[n].false_edge.valid();
-//         fprintf(f, "  n%p [label=\"%s\"];\n", (const void*)(&cfg.nodes[n.id]), label(ast, cfg[n].stmt, cfg[n].id).c_str());
-//         if (cfg[n].true_edge.valid())
-//             fprintf(f, "  n%p -> n%p%s;\n", (const void*)(&cfg.nodes[n.id]), (const void*)(&cfg.nodes[cfg[n].true_edge.id]),
-//                     branch ? " [label=\"T\"]" : "");
-//         if (cfg[n].false_edge.valid())
-//             fprintf(f, "  n%p -> n%p%s;\n", (const void*)(&cfg.nodes[n.id]), (const void*)(&cfg.nodes[cfg[n].false_edge.id]),
-//                     branch ? " [label=\"F\"]" : "");
-//
-//         todo.push_back(cfg[n].true_edge);
-//         todo.push_back(cfg[n].false_edge);
-//     }
-//
-//     fputs("}\n", f);
-//     fclose(f);
-//     return true;
-// }
 
 
 std::string dump_expr(const CFG& cfg, CFGExprId expr_id) {

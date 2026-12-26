@@ -21,6 +21,14 @@ struct StmtId {
     }
 };
 
+struct BlockId {
+    usize id = SIZE_MAX;
+
+    bool valid() const {
+        return id != SIZE_MAX;
+    }
+};
+
 enum ExprKind {
     LITERAL_EXPR,
     VARIABLE_EXPR,
@@ -63,8 +71,13 @@ struct Expr {
     Token token;
     StaticType type;
 
+    union ExprValue {
+        isize int_value;
+    } value;
+
     UnaryOperatorKind un_op;
     BinaryOperatorKind bin_op;
+
     ExprId left;
     ExprId right;
 
@@ -92,7 +105,6 @@ enum StmtKind {
 
 struct Stmt {
 
-    std::vector<StmtId> children; // used by block. Not inside the union since non-trivial
     StmtKind kind;
     Token token;
 
@@ -102,24 +114,31 @@ struct Stmt {
         struct { Token name; ExprId expr; } decl;
         struct { ExprId target; ExprId expr; } assign;
         struct { ExprId expr; } ret_stmt;
-        struct { ExprId guard; StmtId then_branch; StmtId else_branch; } if_stmt;
-        struct { ExprId guard; StmtId then_branch; } while_stmt;
+        struct { ExprId guard; BlockId then_branch; BlockId else_branch; } if_stmt;
+        struct { ExprId guard; BlockId then_branch; } while_stmt;
+        struct { BlockId block; } block_stmt;
 
-        explicit StmtData() {
-            expr.expr = ExprId();
-        }
+        // struct { ExprId expr; } expr;
+        // struct { Token name; StaticType type; ExprId expr; } decl;
+        // struct { ExprId target; ExprId expr; } assign;
+        // struct { ExprId expr; } ret_stmt;
+        // struct { ExprId guard; BlockId then_branch; BlockId else_branch; } if_stmt;
+        // struct { ExprId guard; BlockId then_branch; } while_stmt;
+        // struct { BlockId block; } block_stmt;
 
-        ~StmtData() { }
     } as;
 
-    explicit Stmt(StmtKind k, Token t) : kind(k), token(t) {
+};
 
-    }
+struct Block {
+    std::vector<StmtId> inner_stmts;
 };
 
 struct Ast {
+
     std::vector<Expr> exprs;
     std::vector<Stmt> stmts;
+    std::vector<Block> blocks;
 
     ExprId add(const Expr& e) {
         exprs.push_back(e);
@@ -148,6 +167,17 @@ struct Ast {
         assert(id.id < stmts.size());
         return stmts[id.id];
     }
+
+    BlockId add(const Block& b) {
+        blocks.push_back(b);
+        return {blocks.size() - 1};
+    }
+
+    const Block& operator[](BlockId id) const {
+        assert(id.valid());
+        assert(id.id < blocks.size());
+        return blocks[id.id];
+    }
 };
 
 struct Parser {
@@ -159,12 +189,14 @@ struct Parser {
 
 struct ParsedProgram {
     std::vector<StmtId> inner;
-    Ast* ast;
+    Ast& ast;
 };
 
 ParsedProgram parse_program(Parser& p, std::vector<ParseError> errors);
-void free_parser_pool();
+
+std::string dump_program(const ParsedProgram& program);
 
 std::string dump_expr(const Ast& ast, ExprId expr_id);
 std::string dump_stmt(const Ast& ast, StmtId s);
+
 

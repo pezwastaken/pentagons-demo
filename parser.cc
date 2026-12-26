@@ -1,3 +1,4 @@
+#include "parser.hh"
 #include <iostream>
 #include <optional>
 
@@ -103,10 +104,11 @@ static inline std::optional<Token> expect(Parser& p, TokenType t) {
 static inline ExprId parse_expr(Parser& parser, i32 min_prec = 1);
 
 static inline ExprId make_literal (Parser& parser, Token t) {
-    // Expr* e = arena_new<Expr>(parser.arena);
+
     Expr e {};
     e.kind = LITERAL_EXPR;
     e.token = t;
+    e.value.int_value = std::stoi(std::string(t.lexeme));
     e.type = t.literal.type;
     e.left = ExprId();
     e.right = ExprId();
@@ -308,42 +310,6 @@ static inline ExprId parse_unary(Parser& parser) {
     }
 }
 
-// static inline Expr* parse_function_call(Parser& parser, Expr* fn_identifier) {
-//
-//     Expr* e = arena_new<Expr>(parser.arena);
-//     e->kind = ExprKind::FN_CALL;
-//     e->token = fn_identifier->token;
-//     e->type = INT;
-//
-//     // Expr* args = arena_new_array<Expr>(parser.arena, size_t len)
-//
-//     assert(e->args.size() == 0);
-//
-//     std::cout << "parsing function call: peek: " << peek(parser).lexeme << std::endl;
-//
-//     // populate the args of the func call
-//     while (!match(parser, TokenType::RIGHT_PAREN)) {
-//
-//         std::cout << "parsing function call: peek: " << peek(parser).lexeme << std::endl;
-//
-//         Expr* arg = parse_expr(parser);
-//         e->args.push_back(arg);
-//
-//         if (match(parser, TokenType::RIGHT_PAREN)) {
-//             break;
-//         }
-//         if (!match(parser, TokenType::COMMA)) {
-//             parser.errors.push_back(
-//                 ParseError {.inner = "each argument should be followed by a `,`"}
-//             );
-//             return nullptr;
-//         }
-//     }
-//
-//     std::cout << "parsed function call to identifier: " << e->token.lexeme
-//         << " with " << e->args.size() << " arguments" << std::endl;
-//     return e;
-// }
 
 static inline ExprId parse_expr(Parser& parser, i32 min_prec) {
 
@@ -435,7 +401,9 @@ static inline StmtId parse_var_decl(Parser& parser) {
 
     if (!match(parser, SEMICOLON)) return StmtId {};
 
-    Stmt s = Stmt(DECL_STMT, type);
+    Stmt s {};
+    s.kind = DECL_STMT;
+    s.token = type;
     s.as.decl.expr = init;
     s.as.decl.name = name;
 
@@ -457,13 +425,18 @@ static inline StmtId parse_assignment_or_expr(Parser& parser) {
 
         ExprId init = parse_expr(parser);
 
-        Stmt s = Stmt(ASSIGN_STMT, parser.ast[lhs].token);
+        Stmt s {};
+        s.kind = ASSIGN_STMT;
+        s.token = parser.ast[lhs].token;
         s.as.assign.target = lhs;
         s.as.assign.expr = init;
         res = parser.ast.add(s);
+
     }
     else {
-        Stmt s = Stmt(EXPR_STMT, parser.ast[lhs].token);
+        Stmt s {};
+        s.kind = EXPR_STMT;
+        s.token = parser.ast[lhs].token;
         s.as.expr.expr = lhs;
         res = parser.ast.add(s);
     }
@@ -471,6 +444,31 @@ static inline StmtId parse_assignment_or_expr(Parser& parser) {
     if (!match(parser, SEMICOLON)) return StmtId {};
 
     return res;
+}
+
+
+static StmtId parse_block(Parser& p) {
+
+    // eat the `{`
+    Token open_block_tok = advance(p);
+    assert(open_block_tok.type == TokenType::LEFT_BRACE);
+
+    Block b {};
+
+    while (!match(p, RIGHT_BRACE)) {
+        StmtId s = parse_statement(p);
+        assert(s.valid());
+        b.inner_stmts.push_back(s);
+    }
+
+    BlockId block_id = p.ast.add(b);
+
+    Stmt s {};
+    s.token = open_block_tok;
+    s.kind = StmtKind::BLOCK_STMT;
+    s.as.block_stmt.block = block_id;
+
+    return p.ast.add(s);
 }
 
 static inline StmtId parse_if(Parser& p) {
@@ -483,17 +481,19 @@ static inline StmtId parse_if(Parser& p) {
 
     if (!match(p, RIGHT_PAREN)) p.errors.push_back({"expected right paren after guard"});
 
-    StmtId then_body = parse_statement(p);
+    StmtId then_body = parse_block(p);
     StmtId else_body {};
 
-    if (match(p, ELSE)) else_body = parse_statement(p);
+    if (match(p, ELSE)) else_body = parse_block(p);
 
-    Stmt if_stmt (IF_STMT, kw);
+    Stmt if_stmt {};
+    if_stmt.kind = IF_STMT;
+    if_stmt.token = kw;
     if_stmt.kind = IF_STMT;
     if_stmt.token = kw;
     if_stmt.as.if_stmt.guard = guard;
-    if_stmt.as.if_stmt.then_branch = then_body;
-    if_stmt.as.if_stmt.else_branch = else_body;
+    if_stmt.as.if_stmt.then_branch = p.ast[then_body].as.block_stmt.block;
+    if_stmt.as.if_stmt.else_branch = p.ast[else_body].as.block_stmt.block;
 
     StmtId res = p.ast.add(if_stmt);
     return res;
@@ -509,7 +509,9 @@ static inline StmtId parse_assert(Parser& p) {
 
     if (!match(p, RIGHT_PAREN)) p.errors.push_back({"expected right paren after assert expr"});
 
-    Stmt assert_stmt (ASSERT_STMT, kw);
+    Stmt assert_stmt {};
+    assert_stmt.kind = ASSERT_STMT;
+    assert_stmt.token = kw;
     assert_stmt.as.expr.expr = guard;
 
     if (!match(p, SEMICOLON)) return StmtId {};
@@ -530,33 +532,37 @@ static inline StmtId parse_while(Parser& p) {
 
     StmtId then_body = parse_statement(p);
 
-    Stmt while_stmt (WHILE_STMT, kw);
+    Stmt while_stmt {};
+    while_stmt.kind = WHILE_STMT;
+    while_stmt.token = kw;
     while_stmt.as.while_stmt.guard = guard;
-    while_stmt.as.while_stmt.then_branch = then_body;
+    while_stmt.as.while_stmt.then_branch = p.ast[then_body].as.block_stmt.block;
 
     StmtId res = p.ast.add(while_stmt);
     return res;
 }
 
-static inline StmtId parse_block(Parser& p) {
-
-    Token kw = advance(p);
-    assert(kw.type == LEFT_BRACE);
-
-    Stmt block_stmt (BLOCK_STMT, kw);
-
-    std::vector<StmtId> children;
-
-    while (!check_eq(p, RIGHT_BRACE) && more(p)) {
-        StmtId last = parse_statement(p);
-        children.push_back(last);
-    }
-
-    if (!match(p, RIGHT_BRACE)) p.errors.push_back({"expected right brace closing block"});
-
-    block_stmt.children = children;
-    return p.ast.add(block_stmt);
-}
+// static inline StmtId parse_block(Parser& p) {
+//
+//     Token kw = advance(p);
+//     assert(kw.type == LEFT_BRACE);
+//
+//     Stmt block_stmt {};
+//     block_stmt.kind = BLOCK_STMT;
+//     block_stmt.token = kw;
+//
+//     std::vector<StmtId> children;
+//
+//     while (!check_eq(p, RIGHT_BRACE) && more(p)) {
+//         StmtId last = parse_statement(p);
+//         children.push_back(last);
+//     }
+//
+//     if (!match(p, RIGHT_BRACE)) p.errors.push_back({"expected right brace closing block"});
+//
+//     block_stmt.children = children;
+//     return p.ast.add(block_stmt);
+// }
 
 static inline StmtId parse_return(Parser& p) {
 
@@ -567,7 +573,9 @@ static inline StmtId parse_return(Parser& p) {
 
     if (!match(p, SEMICOLON)) p.errors.push_back({"expected semicolon after return"});
 
-    Stmt ret_stmt (RET_STMT, kw);
+    Stmt ret_stmt {};
+    ret_stmt.kind = RET_STMT;
+    ret_stmt.token = kw;
     ret_stmt.as.ret_stmt.expr = expr;
     assert (ret_stmt.as.ret_stmt.expr.valid());
 
@@ -609,7 +617,7 @@ ParsedProgram parse_program(Parser& p, std::vector<ParseError> errors) {
         std::cerr << "PARSE ERROR: " << error.inner << std::endl;
     }
 
-    return ParsedProgram {.inner = res, .ast = &p.ast};
+    return ParsedProgram {.inner = res, .ast = p.ast};
 }
 
 static std::string with_indent(u32 c) {
@@ -617,6 +625,18 @@ static std::string with_indent(u32 c) {
     for (u32 i = 0; i < c; ++i) {
         res += "\t";
     }
+    return res;
+}
+
+
+std::string dump_block(const Ast& ast, BlockId bid) {
+
+    const Block& b = ast[bid];
+    std::string res = "";
+    for (StmtId s : b.inner_stmts) {
+        res += dump_stmt(ast, s) + "\n";
+    }
+
     return res;
 }
 
@@ -641,13 +661,13 @@ std::string dump_stmt(const Ast& ast, StmtId s_id) {
         return ("return " + dump_expr(ast, s.as.ret_stmt.expr));
     case IF_STMT: {
         auto res = "if " + dump_expr(ast, s.as.if_stmt.guard)
-            + dump_stmt(ast, s.as.if_stmt.then_branch) + "else " +
-            (s.as.if_stmt.else_branch.valid() ? dump_stmt(ast, s.as.if_stmt.else_branch) : "{ }");
+            + dump_block(ast, s.as.if_stmt.then_branch) + "else " +
+            (s.as.if_stmt.else_branch.valid() ? dump_block(ast, s.as.if_stmt.else_branch) : "{ }");
         return res;
     }
     case WHILE_STMT: {
         auto res = "while " + dump_expr(ast, s.as.while_stmt.guard)
-            + dump_stmt(ast, s.as.while_stmt.then_branch);
+            + dump_block(ast, s.as.while_stmt.then_branch);
         return res;
     }
     case BLOCK_STMT:
@@ -655,9 +675,7 @@ std::string dump_stmt(const Ast& ast, StmtId s_id) {
             std::string res = with_indent(indent_count) + "{\n";
             ++indent_count;
 
-            for (StmtId s_id_children : s.children) {
-                res += dump_stmt(ast, s_id_children);
-            }
+            res += dump_block(ast, s.as.block_stmt.block);
 
             --indent_count;
             res += with_indent(indent_count) + "\n}\n";

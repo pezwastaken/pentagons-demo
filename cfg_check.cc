@@ -71,8 +71,6 @@ void visit_expr(CFG& cfg, CfgNodeId node_id, CFGExprId expr_id, std::vector<Chec
 
 std::vector<Check> find_array_access_checks(CFG& cfg) {
 
-    assert(cfg.parsed_program.ast);
-
     CfgNodeId entry = cfg.root;
     assert (entry.valid());
 

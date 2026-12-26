@@ -139,11 +139,11 @@ struct CFG {
     }
 
     const Expr& operator[](ExprId id) const {
-        return (*parsed_program.ast)[id];
+        return parsed_program.ast[id];
     }
 
     const Stmt& operator[](StmtId id) const {
-        return (*parsed_program.ast)[id];
+        return parsed_program.ast[id];
     }
 
     CfgNodeId root;
