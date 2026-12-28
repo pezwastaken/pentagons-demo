@@ -30,6 +30,19 @@ inline Satisfiability sat_negate(Satisfiability x) {
     return SAT_UNKNOWN;
 }
 
+inline Satisfiability sat_join(Satisfiability a, Satisfiability b) {
+    if (a == b)
+        return a;
+
+    if (a == SAT_BOT)
+        return b;
+
+    if (b == SAT_BOT)
+        return a;
+
+    return SAT_UNKNOWN;
+}
+
 inline const char* sat_str(Satisfiability s) {
     switch (s) {
     case SAT_UNKNOWN:
