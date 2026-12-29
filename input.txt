@@ -1,9 +1,16 @@
 
-int a = input(0,100);
-int b = input(0,100);
+int x = input(0,100);
+int z = 0;
 
-if (a < b) {
-	assert (a < b);
+if (x < 50) {
+	z = 1;
 }
+
+if (z == 1) {
+	assert (x < 49);
+}
+
+return 0;
+
 
 

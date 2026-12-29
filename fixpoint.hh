@@ -42,10 +42,6 @@ template <StateDomain D>
 typename D::State transfer_assume(const CFG& cfg, typename D::State& entry_state, const CFGExpr& e) {
     typename D::State out = D::assume(cfg, entry_state, e);
     return out;
-
-    // if constexpr (is_trace_partitioning<D>) {
-    //     D::partition();
-    // }
 }
 
 
@@ -115,6 +111,7 @@ SplitState<D> transfer_split(const CFG& cfg, typename D::State entry_state, CfgN
 
     if (should_partition) {
         if constexpr (is_trace_partitioning<D>) {
+            std::cout << "partitioning true" << std::endl;
             true_state = D::partition(true_state, cfg.partition_hints.at(n), true);
         }
     }
@@ -122,6 +119,7 @@ SplitState<D> transfer_split(const CFG& cfg, typename D::State entry_state, CfgN
     typename D::State false_state = transfer_assume<D>(cfg, entry_state, cfg[cfg[n].stmt.rhs]);
     if (should_partition) {
         if constexpr (is_trace_partitioning<D>) {
+            std::cout << "partitioning false" << std::endl;
             false_state = D::partition(false_state, cfg.partition_hints.at(n), false);
         }
     }

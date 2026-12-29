@@ -28,6 +28,11 @@ struct TraceDirective {
         return (parent.id == other.parent.id && pp.line == other.pp.line
                 && then_branch == other.then_branch);
     }
+
+    std::string to_string() const {
+        return "l " + std::to_string(pp.line)
+            + (then_branch ? "T" : "F") + std::to_string(parent.id);
+    }
 };
 
 static constexpr inline TraceDirective EMPTY_DIRECTIVE {
@@ -89,7 +94,6 @@ struct TokenTable {
     }
 
 };
-
 
 
 /*
@@ -220,11 +224,14 @@ struct TracePartitioning {
             assert(token_id.valid());
 
             InnerState out = D::assume(cfg, inner_state, e);
-            res.states[token_id] = out;
 
             if (D::is_bottom(out)) {
                 ++bottom_states;
             }
+            else {
+                res.states[token_id] = out;
+            }
+
         }
 
         // throw trace partitioning state to BOT if the inner ones all went to BOT
@@ -260,9 +267,31 @@ struct TracePartitioning {
     }
 
     static std::string dump_state(const State& s) {
+        if (is_bottom(s)) {
+            return "[ BOT ]";
+        }
+        if (is_top(s)) {
+            return "[ TOP ]";
+        }
+
+        assert (tokens.directives.size() > 0);
+        assert (s.kind == SOME);
         assert (s.states.size() > 0);
-        TokenId id {.id = 0U};
-        return D::dump_state(s.states.at(id));
+
+        std::string res = "\n";
+
+        for (const auto& [token_id, inner_state] : s.states) {
+            assert(token_id.valid());
+            assert(token_id.id < tokens.directives.size());
+
+            const TraceDirective& directive = tokens.get_directive(token_id);
+
+            res += directive.to_string() + " : ";
+            res += D::dump_state(inner_state);
+            res += "\n----------\n";
+        }
+
+        return res + "======\n\n";
     }
 
     static bool is_bottom(const State& s) {
