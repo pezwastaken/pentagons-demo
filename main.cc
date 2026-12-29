@@ -44,9 +44,9 @@ int main() {
 
     std::vector<Check> pending_array_access_checks = find_array_access_checks(cfg);
 
-    // bool done = write_cfg_dot(*program.ast, cfg, "out.dot");
+    // bool done = write_cfg_dot(program.ast, cfg, "out.dot");
 
-    auto fixpoint_result = fixpoint_analyze<TracePartitioning<Pentagons>>(cfg);
+    auto fixpoint_result = fixpoint_analyze<NonRelational<Interval>>(cfg);
 
     std::cout << "have results for " << fixpoint_result.asserts_sat.size() << " asserts" << std::endl;
 

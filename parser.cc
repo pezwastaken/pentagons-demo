@@ -489,11 +489,13 @@ static inline StmtId parse_if(Parser& p) {
     Stmt if_stmt {};
     if_stmt.kind = IF_STMT;
     if_stmt.token = kw;
-    if_stmt.kind = IF_STMT;
-    if_stmt.token = kw;
     if_stmt.as.if_stmt.guard = guard;
     if_stmt.as.if_stmt.then_branch = p.ast[then_body].as.block_stmt.block;
-    if_stmt.as.if_stmt.else_branch = p.ast[else_body].as.block_stmt.block;
+
+    if (else_body.valid())
+        if_stmt.as.if_stmt.else_branch = p.ast[else_body].as.block_stmt.block;
+    else
+        if_stmt.as.if_stmt.else_branch = BlockId {};
 
     StmtId res = p.ast.add(if_stmt);
     return res;
@@ -541,28 +543,6 @@ static inline StmtId parse_while(Parser& p) {
     StmtId res = p.ast.add(while_stmt);
     return res;
 }
-
-// static inline StmtId parse_block(Parser& p) {
-//
-//     Token kw = advance(p);
-//     assert(kw.type == LEFT_BRACE);
-//
-//     Stmt block_stmt {};
-//     block_stmt.kind = BLOCK_STMT;
-//     block_stmt.token = kw;
-//
-//     std::vector<StmtId> children;
-//
-//     while (!check_eq(p, RIGHT_BRACE) && more(p)) {
-//         StmtId last = parse_statement(p);
-//         children.push_back(last);
-//     }
-//
-//     if (!match(p, RIGHT_BRACE)) p.errors.push_back({"expected right brace closing block"});
-//
-//     block_stmt.children = children;
-//     return p.ast.add(block_stmt);
-// }
 
 static inline StmtId parse_return(Parser& p) {
 

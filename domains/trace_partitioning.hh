@@ -1,7 +1,14 @@
 #pragma once
 
 #include <cstdint>
-#include <optional>
+
+struct PartitionHint {
+    SyntheticPP pp;
+};
+
+struct MergeHint {
+    SyntheticPP pp;
+};
 
 struct TokenId {
     u32 id = UINT32_MAX;
@@ -14,7 +21,6 @@ struct TokenId {
         return id < other.id;
     }
 };
-
 
 struct TraceDirective {
     TokenId parent;
@@ -116,8 +122,31 @@ struct TracePartitioning {
         static inline InnerState BOT_STATE = D::bot_state();
     };
 
-    static State partition(const State& entry) {
+    static State partition(const State& entry, PartitionHint hint) {
 
+        assert (entry.kind != BOT);
+        assert (entry.kind != TOP);
+
+        State res {};
+        res.kind = SOME;
+
+        for (const auto& [token_id, state] : entry.states) {
+
+            TraceDirective then_directive {.parent = token_id,
+                .pp = hint.pp,
+                .then_branch = true};
+            TokenId then_id = tokens.push_directive(then_directive);
+
+            res.states[then_id] = state;
+
+            TraceDirective else_directive {.parent = token_id,
+                .pp = hint.pp,
+                .then_branch = false};
+            TokenId else_id = tokens.push_directive(else_directive);
+
+            res.states[else_id] = state;
+        }
+        return res;
     }
 
     static void merge() {

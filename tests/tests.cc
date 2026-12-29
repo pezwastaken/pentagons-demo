@@ -231,3 +231,26 @@ TEST_CASE("pentagons analysis 2 relational", "[pentagons]") {
     }
 }
 
+
+
+
+/*
+ *
+ * trace partitioning
+ *
+ */
+
+
+TEST_CASE("trace partitioning leq", "[trace partitioning]") {
+
+    using Domain = TracePartitioning<NonRelational<Interval>>;
+
+    Domain::State initial = Domain::initial_state();
+
+    assert(Domain::tokens.directives.size() == 1);
+
+}
+
+
+
+

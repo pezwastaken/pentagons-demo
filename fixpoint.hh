@@ -49,9 +49,9 @@ typename D::State transfer_assign(const CFG& cfg, typename D::State& entry_state
 template <StateDomain D>
 typename D::State transfer_assume(const CFG& cfg, typename D::State& entry_state, const CFGExpr& e) {
 
-    if constexpr (is_trace_partitioning<D>) {
-        D::partition();
-    }
+    // if constexpr (is_trace_partitioning<D>) {
+    //     D::partition();
+    // }
 
     typename D::State out = D::assume(cfg, entry_state, e);
     return out;
