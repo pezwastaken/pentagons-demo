@@ -159,6 +159,11 @@ Expr expr_negate(const Expr& e) {
     // return ast.add(negated);
 }
 
+inline void annotate_trace_partition_hint(CFG& cfg, CfgNodeId id, const Node& cfg_node) {
+    PartitionHint hint {.pp = cfg_node.pp};
+    cfg.partition_hints[id] = hint;
+}
+
 inline ConstructionResult make_if(CFG& cfg, ParsedProgram& program, const Stmt& s) {
 
     assert(s.kind == IF_STMT);
@@ -200,6 +205,9 @@ inline ConstructionResult make_if(CFG& cfg, ParsedProgram& program, const Stmt& 
     cfg.nodes[then_branch_res.out.id].true_edge = join;
 
     CfgNodeId id = cfg.add(node);
+
+    annotate_trace_partition_hint(cfg, id, node);
+
     ConstructionResult r = ConstructionResult {id, join};
     return r;
 }
@@ -289,7 +297,7 @@ ConstructionResult inner_get_cfg(CFG& cfg, ParsedProgram& program) {
 
 CFG get_cfg(ParsedProgram& program) {
 
-    CFG cfg {.nodes = {}, .exprs = {}, .root = {}, .parsed_program = program};
+    CFG cfg {.nodes = {}, .exprs = {}, .partition_hints = {}, .root = {}, .parsed_program = program};
     CfgNodeId root = inner_get_cfg(cfg, program).root;
     cfg.root = root;
     return cfg;
@@ -371,7 +379,7 @@ std::string cfg_dump_as_text(const CFG& cfg) {
             break;
         case CFG_NOP:
             res += "NOP";
-              break;
+            break;
         }
 
         res += "\n";

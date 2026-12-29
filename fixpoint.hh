@@ -6,18 +6,10 @@
 
 static constexpr u32 WIDENING_THRESHOLD = 20U;
 
-// struct Warning {
-//     std::string message;
-//     const Node* at_cfg_node;
-// };
-//
-// using Warnings = std::map<std::string, Warning>;
-
 template <StateDomain D>
 struct FixpointResult {
     std::map<CfgNodeId, typename D::State> node_states;
     std::map<CfgNodeId, Satisfiability> asserts_sat;
-    // Warnings warnings;
 };
 
 
@@ -48,13 +40,12 @@ typename D::State transfer_assign(const CFG& cfg, typename D::State& entry_state
 
 template <StateDomain D>
 typename D::State transfer_assume(const CFG& cfg, typename D::State& entry_state, const CFGExpr& e) {
+    typename D::State out = D::assume(cfg, entry_state, e);
+    return out;
 
     // if constexpr (is_trace_partitioning<D>) {
     //     D::partition();
     // }
-
-    typename D::State out = D::assume(cfg, entry_state, e);
-    return out;
 }
 
 
@@ -95,6 +86,8 @@ typename D::State transfer(const CFG& cfg, typename D::State entry_state, CfgNod
         return entry_state;
     case CFG_RETURN:
         return entry_state; // TODO
+    default:
+        return entry_state;
     }
 
     return D::top_state();
@@ -117,7 +110,21 @@ SplitState<D> transfer_split(const CFG& cfg, typename D::State entry_state, CfgN
     assert(cfg[n].stmt.rhs.valid());
 
     typename D::State true_state = transfer_assume<D>(cfg, entry_state, cfg[cfg[n].stmt.lhs]);
+
+    bool should_partition = cfg.partition_hints.contains(n);
+
+    if (should_partition) {
+        if constexpr (is_trace_partitioning<D>) {
+            true_state = D::partition(true_state, cfg.partition_hints.at(n), true);
+        }
+    }
+
     typename D::State false_state = transfer_assume<D>(cfg, entry_state, cfg[cfg[n].stmt.rhs]);
+    if (should_partition) {
+        if constexpr (is_trace_partitioning<D>) {
+            false_state = D::partition(false_state, cfg.partition_hints.at(n), false);
+        }
+    }
 
     return SplitState<D> {.true_state = true_state, .false_state = false_state};
 }

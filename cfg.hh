@@ -1,8 +1,21 @@
 #pragma once
 
+#include <map>
+
 struct SyntheticPP {
     u32 line;
 };
+
+
+// used by trace partitioning domain
+struct PartitionHint {
+    SyntheticPP pp;
+};
+
+struct MergeHint {
+    SyntheticPP pp;
+};
+
 
 struct CFGExprId {
     usize id = SIZE_MAX;
@@ -115,6 +128,10 @@ struct CFG {
 
     std::vector<Node> nodes;
     std::vector<CFGExpr> exprs;
+    std::map<CfgNodeId, PartitionHint> partition_hints;
+
+    CfgNodeId root;
+    ParsedProgram& parsed_program;
 
     CfgNodeId add(const Node& n) {
         nodes.push_back(n);
@@ -145,9 +162,6 @@ struct CFG {
     const Stmt& operator[](StmtId id) const {
         return parsed_program.ast[id];
     }
-
-    CfgNodeId root;
-    ParsedProgram& parsed_program;
 };
 
 

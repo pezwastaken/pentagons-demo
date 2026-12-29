@@ -2,14 +2,6 @@
 
 #include <cstdint>
 
-struct PartitionHint {
-    SyntheticPP pp;
-};
-
-struct MergeHint {
-    SyntheticPP pp;
-};
-
 struct TokenId {
     u32 id = UINT32_MAX;
 
@@ -37,6 +29,10 @@ struct TraceDirective {
                 && then_branch == other.then_branch);
     }
 };
+
+static constexpr inline TraceDirective EMPTY_DIRECTIVE {
+    .parent = TokenId {0U}, .pp = {0U}, .then_branch = false};
+
 
 struct TokenTable {
 
@@ -92,7 +88,6 @@ struct TokenTable {
         return tt;
     }
 
-
 };
 
 
@@ -122,29 +117,35 @@ struct TracePartitioning {
         static inline InnerState BOT_STATE = D::bot_state();
     };
 
-    static State partition(const State& entry, PartitionHint hint) {
+    static void init_token_table() {
+        tokens.push_directive(EMPTY_DIRECTIVE);
+    }
 
-        assert (entry.kind != BOT);
-        assert (entry.kind != TOP);
+    static State partition(const State& entry, PartitionHint hint, bool is_then_branch) {
+
+        if (entry.kind == BOT)
+            return bot_state();
+        if (entry.kind == TOP)
+            return top_state();
 
         State res {};
         res.kind = SOME;
 
         for (const auto& [token_id, state] : entry.states) {
 
-            TraceDirective then_directive {.parent = token_id,
+            TraceDirective directive {.parent = token_id,
                 .pp = hint.pp,
-                .then_branch = true};
-            TokenId then_id = tokens.push_directive(then_directive);
+                .then_branch = is_then_branch};
+            TokenId id = tokens.push_directive(directive);
 
-            res.states[then_id] = state;
+            res.states[id] = state;
 
-            TraceDirective else_directive {.parent = token_id,
-                .pp = hint.pp,
-                .then_branch = false};
-            TokenId else_id = tokens.push_directive(else_directive);
-
-            res.states[else_id] = state;
+            // TraceDirective else_directive {.parent = token_id,
+            //     .pp = hint.pp,
+            //     .then_branch = false};
+            // TokenId else_id = tokens.push_directive(else_directive);
+            //
+            // res.states[else_id] = state;
         }
         return res;
     }
@@ -197,8 +198,7 @@ struct TracePartitioning {
         }
 
         assert (!res.states.empty());
-        // assert (!(tokens.cache.empty()));
-        // assert (tokens.cache.size() == tokens.directives.size());
+
         return res;
     }
 
@@ -212,6 +212,8 @@ struct TracePartitioning {
         State res {};
         res.kind = SOME;
 
+        u32 bottom_states = 0U;
+
         // find leaves
         for (const auto& [token_id, inner_state] : entry.states) {
 
@@ -219,10 +221,21 @@ struct TracePartitioning {
 
             InnerState out = D::assume(cfg, inner_state, e);
             res.states[token_id] = out;
+
+            if (D::is_bottom(out)) {
+                ++bottom_states;
+            }
         }
 
-        assert (!res.states.empty());
-        // assert (tokens.cache.size() == tokens.directives.size());
+        // throw trace partitioning state to BOT if the inner ones all went to BOT
+        if (bottom_states == entry.states.size()) {
+            res.kind = BOT;
+            res.states.clear();
+        }
+        else {
+            assert (!res.states.empty());
+        }
+
         return res;
     }
 
@@ -295,9 +308,13 @@ struct TracePartitioning {
             res.states[token_id2] = out;
         }
 
+#ifndef NDEBUG
+        for (const auto& [_, state] : res.states) {
+            assert (!D::is_bottom(state));
+        }
+#endif
+
         assert (!res.states.empty());
-        // assert (!(tokens.cache.empty()));
-        // assert (tokens.cache.size() == tokens.directives.size());
         return res;
     }
 
@@ -330,6 +347,8 @@ struct TracePartitioning {
     }
 
     static State widening(const State& prev, const State& current) {
+        (void) prev;
+        (void) current;
         return top_state();
     }
 

@@ -240,15 +240,28 @@ TEST_CASE("pentagons analysis 2 relational", "[pentagons]") {
  *
  */
 
-
-TEST_CASE("trace partitioning leq", "[trace partitioning]") {
+TEST_CASE("trace partitioning partition", "[trace partitioning]") {
 
     using Domain = TracePartitioning<NonRelational<Interval>>;
 
-    Domain::State initial = Domain::initial_state();
+    Domain::init_token_table();
 
+    Domain::State initial = Domain::initial_state();
     assert(Domain::tokens.directives.size() == 1);
 
+    PartitionHint hint1 {.pp = {1U}};
+
+    Domain::State out1 = Domain::partition(initial, hint1);
+
+    assert(Domain::tokens.directives.size() == 3);
+    assert(out1.states.size() == 2);
+
+    PartitionHint hint2 {.pp = {2U}};
+
+    Domain::State out2 = Domain::partition(out1, hint2);
+
+    assert(Domain::tokens.directives.size() == 7);
+    assert(out2.states.size() == 4);
 }
 
 
