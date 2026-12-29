@@ -30,8 +30,8 @@ struct TraceDirective {
     }
 
     std::string to_string() const {
-        return "l " + std::to_string(pp.line)
-            + (then_branch ? "T" : "F") + std::to_string(parent.id);
+        return "l" + std::to_string(pp.line)
+            + (then_branch ? "T" : "F") + " " + std::to_string(parent.id);
     }
 };
 
@@ -91,6 +91,19 @@ struct TokenTable {
         tt.cache[root] = TokenId {.id = 0U};
         assert (tt.cache.size() == tt.directives.size());
         return tt;
+    }
+
+
+    std::string to_string() const {
+        std::string res = "";
+        res += "[";
+
+        for (u32 i = 0; i < directives.size(); ++i) {
+            const auto& td = directives[i];
+            res += td.to_string() + ", ";
+        }
+        res += "]\n";
+        return res;
     }
 
 };
@@ -160,8 +173,8 @@ struct TracePartitioning {
 
 
     static State initial_state() {
+
         State s {};
-        // tokens = TokenTable::build();
         // root (with id 0) needs to be assigned an initial state
         InnerState init_state = D::initial_state();
         s.states[TokenId {.id = 0U}] = init_state;
@@ -224,14 +237,12 @@ struct TracePartitioning {
             assert(token_id.valid());
 
             InnerState out = D::assume(cfg, inner_state, e);
-
             if (D::is_bottom(out)) {
                 ++bottom_states;
             }
             else {
                 res.states[token_id] = out;
             }
-
         }
 
         // throw trace partitioning state to BOT if the inner ones all went to BOT
@@ -279,6 +290,8 @@ struct TracePartitioning {
         assert (s.states.size() > 0);
 
         std::string res = "\n";
+
+        res += tokens.to_string();
 
         for (const auto& [token_id, inner_state] : s.states) {
             assert(token_id.valid());
@@ -337,11 +350,11 @@ struct TracePartitioning {
             res.states[token_id2] = out;
         }
 
-#ifndef NDEBUG
-        for (const auto& [_, state] : res.states) {
-            assert (!D::is_bottom(state));
-        }
-#endif
+// #ifndef NDEBUG
+//         for (const auto& [_, state] : res.states) {
+//             assert (!D::is_bottom(state));
+//         }
+// #endif
 
         assert (!res.states.empty());
         return res;

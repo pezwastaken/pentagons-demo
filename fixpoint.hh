@@ -169,6 +169,11 @@ FixpointResult<D> fixpoint_analyze(const CFG& cfg) {
 
     using S = typename D::State;
 
+    if constexpr (is_trace_partitioning<D>) {
+        std::cout << "initializing token table" << std::endl;
+        D::init_token_table();
+    }
+
     FixpointResult<D> result {};
     std::map<CfgNodeId, S>& node_states = result.node_states;
     std::map<CfgNodeId, u32> iter_counter {};
