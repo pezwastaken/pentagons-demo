@@ -103,7 +103,7 @@ struct CFGStmt {
 struct CfgNodeId {
     usize id = SIZE_MAX;
 
-    bool valid() const {
+    constexpr bool valid() const {
         return id != SIZE_MAX;
     }
 
@@ -111,6 +111,16 @@ struct CfgNodeId {
         return id < other.id;
     }
 
+    bool operator==(const CfgNodeId& other) const {
+        return id == other.id;
+    }
+
+};
+
+
+struct Parents {
+    CfgNodeId p_l;
+    CfgNodeId p_r;
 };
 
 struct Node {
@@ -119,7 +129,7 @@ struct Node {
     CfgNodeId true_edge;
     CfgNodeId false_edge;
 
-    CfgNodeId parent;
+    Parents parents;
 
     SyntheticPP pp;
 
@@ -131,7 +141,6 @@ struct CFG {
     std::vector<Node> nodes;
     std::vector<CFGExpr> exprs;
 
-    // std::vector<std::array<CfgNodeId, 2U>> parents;
     std::map<CfgNodeId, PartitionHint> partition_hints;
 
     CfgNodeId root;
@@ -165,6 +174,10 @@ struct CFG {
 
     const Stmt& operator[](StmtId id) const {
         return parsed_program.ast[id];
+    }
+
+    CfgNodeId get_last_node_id() const {
+        return CfgNodeId {.id = nodes.size() - 1U};
     }
 };
 

@@ -212,8 +212,11 @@ struct Interval {
 
     static std::string dump_value(Interval a) {
         switch (a.kind) {
-        case SOME:
-            return "[ " + std::to_string(a.low) + ", " + std::to_string(a.high) + " ] ";
+        case SOME: {
+            std::string l = (a.low != LONG_LONG_MIN ? std::to_string(a.low) : "-INF");
+            std::string r = (a.high != LONG_LONG_MAX ? std::to_string(a.high) : "+INF");
+            return "[ " + l + ", " + r + " ] ";
+        }
         case TOP:
             return "TOP";
         case BOT:
