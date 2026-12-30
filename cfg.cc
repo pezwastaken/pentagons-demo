@@ -356,7 +356,7 @@ std::string cfg_dump_as_text(const CFG& cfg) {
 
         if (!n.valid() || !seen.insert(n).second) continue;
 
-        res += "[ " + std::to_string(cfg[n].id) + " ]    ";
+        res += "[ " + std::to_string(n.id) + " ]    ";
 
         switch (cfg[n].stmt.kind) {
         case CFG_DECLARATION:

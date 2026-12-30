@@ -135,6 +135,8 @@ struct TracePartitioning {
     };
 
     static void init_token_table() {
+        tokens.directives.clear();
+        tokens.cache.clear();
         tokens.push_directive(EMPTY_DIRECTIVE);
     }
 

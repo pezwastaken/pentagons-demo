@@ -240,30 +240,107 @@ TEST_CASE("pentagons analysis 2 relational", "[pentagons]") {
  *
  */
 
-TEST_CASE("trace partitioning partition", "[trace partitioning]") {
+TEST_CASE("trace partitioning partition 1", "[trace partitioning]") {
 
     using Domain = TracePartitioning<NonRelational<Interval>>;
 
     Domain::init_token_table();
 
     Domain::State initial = Domain::initial_state();
-    assert(Domain::tokens.directives.size() == 1);
+    REQUIRE(Domain::tokens.directives.size() == 1);
 
     PartitionHint hint1 {.pp = {1U}};
 
-    Domain::State out1 = Domain::partition(initial, hint1);
+    Domain::State out1 = Domain::partition(initial, hint1, true);
 
-    assert(Domain::tokens.directives.size() == 3);
-    assert(out1.states.size() == 2);
+    REQUIRE(Domain::tokens.directives.size() == 2);
+    REQUIRE(out1.states.size() == 1);
 
     PartitionHint hint2 {.pp = {2U}};
 
-    Domain::State out2 = Domain::partition(out1, hint2);
+    Domain::State out2 = Domain::partition(out1, hint2, true);
 
-    assert(Domain::tokens.directives.size() == 7);
-    assert(out2.states.size() == 4);
+    REQUIRE(Domain::tokens.directives.size() == 3);
+    REQUIRE(out2.states.size() == 1);
 }
 
 
+TEST_CASE("trace partitioning partition 2", "[trace partitioning]") {
+
+    using Domain = TracePartitioning<NonRelational<Interval>>;
+
+    Domain::init_token_table();
+
+    Domain::State initial = Domain::initial_state();
+    REQUIRE(Domain::tokens.directives.size() == 1);
+
+    PartitionHint hint1 {.pp = {1U}};
+
+    Domain::State out1 = Domain::partition(initial, hint1, true);
+
+    REQUIRE(Domain::tokens.directives.size() == 2);
+    REQUIRE(out1.states.size() == 1);
+
+    PartitionHint hint2 {.pp = {1U}};
+
+    Domain::State out2 = Domain::partition(initial, hint2, false);
+
+    REQUIRE(Domain::tokens.directives.size() == 3);
+    REQUIRE(out2.states.size() == 1);
+
+    auto res = Domain::join(out1, out2);
+
+    REQUIRE(Domain::tokens.directives.size() == 3);
+    REQUIRE (res.states.size() == 2);
+}
+
+
+TEST_CASE("trace partitioning partition leq 1", "[trace partitioning]") {
+
+    using Domain = TracePartitioning<NonRelational<Interval>>;
+
+    Domain::init_token_table();
+
+    Domain::State initial = Domain::initial_state();
+    REQUIRE(Domain::tokens.directives.size() == 1);
+
+    PartitionHint hint1 {.pp = {1U}};
+
+    Domain::State out1 = Domain::partition(initial, hint1, true);
+
+    REQUIRE(Domain::tokens.directives.size() == 2);
+    REQUIRE(out1.states.size() == 1);
+
+    // TODO: not too sure about this, double check.
+    // one is [empty -> S1'], the other is [l1t_empty -> S1'']
+    REQUIRE(!Domain::leq(initial, out1));
+}
+
+
+TEST_CASE("trace partitioning partition leq 2", "[trace partitioning]") {
+
+    using Domain = TracePartitioning<NonRelational<Interval>>;
+
+    Domain::init_token_table();
+
+    Domain::State initial = Domain::initial_state();
+    REQUIRE(Domain::tokens.directives.size() == 1);
+
+    PartitionHint hint1 {.pp = {1U}};
+
+    Domain::State out1 = Domain::partition(initial, hint1, true);
+
+    REQUIRE(Domain::tokens.directives.size() == 2);
+    REQUIRE(out1.states.size() == 1);
+
+    Domain::State out2 = Domain::join(
+            Domain::partition(initial, hint1, true),
+            Domain::partition(initial, hint1, false));
+
+    REQUIRE(out2.states.size() == 2);
+    REQUIRE(out2.kind == SOME);
+
+    REQUIRE(Domain::leq(out1, out2));
+}
 
 
