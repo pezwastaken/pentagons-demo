@@ -119,6 +119,8 @@ struct Node {
     CfgNodeId true_edge;
     CfgNodeId false_edge;
 
+    CfgNodeId parent;
+
     SyntheticPP pp;
 
     usize id;
@@ -129,6 +131,7 @@ struct CFG {
     std::vector<Node> nodes;
     std::vector<CFGExpr> exprs;
 
+    // std::vector<std::array<CfgNodeId, 2U>> parents;
     std::map<CfgNodeId, PartitionHint> partition_hints;
 
     CfgNodeId root;

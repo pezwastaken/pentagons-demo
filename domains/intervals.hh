@@ -127,9 +127,17 @@ struct Interval {
     }
 
     static Interval widening(Interval a, Interval b) {
-        (void) a;
-        (void) b;
-        return top();
+
+        if (a.kind == BOT)
+            return b;
+        if (b.kind == BOT)
+            return a;
+        if (a.kind == TOP || b.kind == TOP)
+            return top();
+
+        isize l = (b.low < a.low ? LONG_MIN : a.low);
+        isize h = (b.high > a.high ? LONG_MAX : a.high);
+        return Interval {.kind = SOME, .low = l, .high = h};
     }
 
     static bool is_bottom(Interval a) {
@@ -220,24 +228,30 @@ private:
 
     static Interval interval_sum(Interval a, Interval b) {
         CHECK_TOP_BOT;
-        return Interval {.kind = SOME, .low = a.low + b.low, .high = a.high + b.high};
+        return Interval {.kind = SOME, .low = saturating_add(a.low, b.low),
+            .high = saturating_add(a.high, b.high)};
     }
 
     static Interval interval_diff(Interval a, Interval b) {
         CHECK_TOP_BOT;
-        return Interval {.kind = SOME, .low = a.low - b.high, .high = a.high + b.low};
+        return Interval {.kind = SOME, .low = saturating_sub(a.low, b.high),
+            .high = saturating_sub(a.high, b.low)};
     }
 
     static Interval interval_mul(Interval a, Interval b) {
         CHECK_TOP_BOT;
-        isize l = std::min({ a.low * b.low,
-            a.low * b.high,
-            a.high * b.low,
-            a.high * b.high });
-        isize h = std::max({ a.low * b.low,
-            a.low * b.high,
-            a.high * b.low,
-            a.high * b.high });
+
+        isize l = std::min({
+            saturating_mul(a.low, b.low),
+            saturating_mul(a.low, b.high),
+            saturating_mul(a.high, b.low),
+            saturating_mul(a.high, b.high) });
+
+        isize h = std::max({
+            saturating_mul(a.low, b.low),
+            saturating_mul(a.low, b.high),
+            saturating_mul(a.high, b.low),
+            saturating_mul(a.high, b.high) });
         return Interval {.kind = SOME, .low = l, .high = h };
     }
 

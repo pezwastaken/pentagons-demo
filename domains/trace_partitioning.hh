@@ -158,13 +158,6 @@ struct TracePartitioning {
             TokenId id = tokens.push_directive(directive);
 
             res.states[id] = state;
-
-            // TraceDirective else_directive {.parent = token_id,
-            //     .pp = hint.pp,
-            //     .then_branch = false};
-            // TokenId else_id = tokens.push_directive(else_directive);
-            //
-            // res.states[else_id] = state;
         }
         return res;
     }
@@ -352,11 +345,11 @@ struct TracePartitioning {
             res.states[token_id2] = out;
         }
 
-// #ifndef NDEBUG
-//         for (const auto& [_, state] : res.states) {
-//             assert (!D::is_bottom(state));
-//         }
-// #endif
+#ifndef NDEBUG
+        for (const auto& [_, state] : res.states) {
+            assert (!D::is_bottom(state));
+        }
+#endif
 
         assert (!res.states.empty());
         return res;

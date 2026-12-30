@@ -42,3 +42,13 @@ inline isize saturating_sub(isize x, isize y) {
     return LONG_LONG_MAX;
 }
 
+[[gnu::pure]]
+inline isize saturating_mul(isize x, isize y) {
+    isize res;
+    if (!__builtin_mul_overflow(x, y, &res))
+        return res;
+
+    if ((y > 0 && x > 0) || (y < 0 && x < 0)) return LONG_LONG_MAX;
+    return LONG_LONG_MIN;
+}
+

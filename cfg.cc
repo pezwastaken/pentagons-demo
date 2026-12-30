@@ -2,6 +2,7 @@
 #include <set>
 
 static u32 id_tracker = 0U;
+static CfgNodeId previous_node {};
 
 struct ConstructionResult {
     CfgNodeId root;
@@ -46,6 +47,7 @@ inline ConstructionResult make_assign_node(CFG& cfg, const Stmt& s) {
     node.stmt.rhs = ast_expr_to_cfg(cfg, cfg[s.as.assign.expr]);
     node.id = id_tracker;
     node.pp = SyntheticPP {id_tracker++};
+    // node.parent = previous;
 
     CfgNodeId id = cfg.add(node);
     ConstructionResult r = ConstructionResult {id, id};
@@ -60,6 +62,7 @@ inline ConstructionResult make_decl_node(CFG& cfg, const Stmt& s) {
     node.stmt.rhs = ast_expr_to_cfg(cfg, cfg[s.as.decl.expr]);
     node.id = id_tracker;
     node.pp = SyntheticPP {id_tracker++};
+    // node.parent = previous;
 
     CfgNodeId id = cfg.add(node);
 
@@ -77,6 +80,7 @@ inline ConstructionResult make_expr_node(CFG& cfg, const Stmt& s) {
     node.stmt.expr = ast_expr_to_cfg(cfg, cfg[s.as.expr.expr]);
     node.id = id_tracker;
     node.pp = SyntheticPP {id_tracker++};
+    // node.parent = previous;
 
     CfgNodeId id = cfg.add(node);
     ConstructionResult r = ConstructionResult {id, id};
@@ -92,6 +96,7 @@ inline ConstructionResult make_assert_node(CFG& cfg, const Stmt& s) {
     node.stmt.expr = ast_expr_to_cfg(cfg, cfg[s.as.expr.expr]);
     node.id = id_tracker;
     node.pp = SyntheticPP {id_tracker++};
+    // node.parent = previous;
 
     CfgNodeId id = cfg.add(node);
     ConstructionResult r = ConstructionResult {id, id};
@@ -106,6 +111,7 @@ inline ConstructionResult make_ret_node(CFG& cfg, const Stmt& s) {
     node.stmt.expr = ast_expr_to_cfg(cfg, cfg[s.as.ret_stmt.expr]);
     node.id = id_tracker;
     node.pp = SyntheticPP {id_tracker++};
+    // node.parent = previous;
 
     CfgNodeId id = cfg.add(node);
     ConstructionResult r = ConstructionResult {id, id};
@@ -117,6 +123,7 @@ inline ConstructionResult make_nop(CFG& cfg) {
     node.stmt.kind = CFG_NOP;
     node.id = id_tracker;
     node.pp = SyntheticPP {id_tracker++};
+    // node.parent = previous;
 
     CfgNodeId id = cfg.add(node);
     assert(id.valid());
@@ -178,8 +185,12 @@ inline ConstructionResult make_if(CFG& cfg, ParsedProgram& program, const Stmt& 
     node.stmt.rhs = ast_expr_to_cfg(cfg, cfg[ast.add(negated)]);
     node.id = id_tracker;
     node.pp = SyntheticPP {id_tracker++};
+    // node.parent = previous;
 
     assert(s.as.if_stmt.then_branch.valid());
+
+    CfgNodeId id = cfg.add(node);
+    // previous = id;
 
     ConstructionResult then_branch_res =
         make_block_node(cfg, program, ast[s.as.if_stmt.then_branch]);
@@ -189,7 +200,7 @@ inline ConstructionResult make_if(CFG& cfg, ParsedProgram& program, const Stmt& 
     if (s.as.if_stmt.else_branch.valid()) {
         else_branch_res =
             make_block_node(cfg, program, ast[s.as.if_stmt.else_branch]);
-        node.false_edge = else_branch_res.root;
+        cfg.nodes[id.id].false_edge = else_branch_res.root;
     }
 
     CfgNodeId join = make_nop(cfg).root;
@@ -198,15 +209,15 @@ inline ConstructionResult make_if(CFG& cfg, ParsedProgram& program, const Stmt& 
         cfg.nodes[else_branch_res.out.id].true_edge = join;
     }
     else {
-        node.false_edge = join;
+        cfg.nodes[id.id].false_edge = join;
     }
 
-    node.true_edge = then_branch_res.root;
+    cfg.nodes[id.id].true_edge = then_branch_res.root;
     cfg.nodes[then_branch_res.out.id].true_edge = join;
 
-    CfgNodeId id = cfg.add(node);
+    // CfgNodeId id = cfg.add(node);
 
-    annotate_trace_partition_hint(cfg, id, node);
+    annotate_trace_partition_hint(cfg, id, cfg.nodes[id.id]);
 
     ConstructionResult r = ConstructionResult {id, join};
     return r;
@@ -227,6 +238,8 @@ inline ConstructionResult make_while(CFG& cfg, ParsedProgram& program, const Stm
     node.id = id_tracker;
     node.pp = SyntheticPP {id_tracker++};
 
+    CfgNodeId id = cfg.add(node);
+
     assert(s.as.while_stmt.then_branch.valid());
 
     CfgNodeId exit = make_nop(cfg).root;
@@ -234,10 +247,8 @@ inline ConstructionResult make_while(CFG& cfg, ParsedProgram& program, const Stm
     ConstructionResult then_branch_res =
         make_block_node(cfg,program, ast[s.as.while_stmt.then_branch]);
 
-    node.true_edge = then_branch_res.root;
-    node.false_edge = exit;
-
-    CfgNodeId id = cfg.add(node);
+    cfg.nodes[id.id].true_edge = then_branch_res.root;
+    cfg.nodes[id.id].false_edge = exit;
 
     cfg.nodes[then_branch_res.out.id].true_edge = id;
 
@@ -276,6 +287,9 @@ ConstructionResult inner_get_cfg(CFG& cfg, const std::vector<StmtId>& stmt_list,
 
         cfg.nodes[prev.id].true_edge = r.root;
         prev = r.out;
+
+        // used to assign parent fields
+        // previous = r.out;
     }
 
     assert (cfg[root].stmt.kind == CFG_NOP);
