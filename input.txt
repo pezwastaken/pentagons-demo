@@ -13,14 +13,6 @@ else {
 }
 
 
-int y = input(0, 100);
-if (z == 1) {
-	y = y + 100;
-}
-else {
-	y = y - 100;
-}
-
 assert (y < 100);
 return 0;
 

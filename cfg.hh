@@ -144,6 +144,7 @@ struct CFG {
     std::map<CfgNodeId, PartitionHint> partition_hints;
 
     CfgNodeId root;
+    std::vector<CfgNodeId> exit_points;
     ParsedProgram& parsed_program;
 
     CfgNodeId add(const Node& n) {

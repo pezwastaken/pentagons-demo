@@ -117,6 +117,7 @@ inline ConstructionResult make_ret_node(CFG& cfg, const Stmt& s) {
 
     CfgNodeId id = cfg.add(node);
     ConstructionResult r = ConstructionResult {id, id};
+    cfg.exit_points.push_back(id);
     return r;
 }
 
@@ -239,9 +240,6 @@ inline ConstructionResult make_if(CFG& cfg, ParsedProgram& program, const Stmt& 
 
 inline ConstructionResult make_while(CFG& cfg, ParsedProgram& program, const Stmt& s) {
 
-
-    // TODO: parents
-
     assert(s.kind == WHILE_STMT);
 
     Ast& ast = program.ast;
@@ -261,11 +259,10 @@ inline ConstructionResult make_while(CFG& cfg, ParsedProgram& program, const Stm
 
     assert(s.as.while_stmt.then_branch.valid());
 
-    CfgNodeId exit = make_nop(cfg).root;
-    assert (previous_node == id);
-
     ConstructionResult then_branch_res =
         make_block_node(cfg,program, ast[s.as.while_stmt.then_branch]);
+
+    CfgNodeId exit = make_nop(cfg).root;
 
     cfg.nodes[id.id].true_edge = then_branch_res.root;
     cfg.nodes[id.id].false_edge = exit;
@@ -340,6 +337,7 @@ CFG get_cfg(ParsedProgram& program) {
         .exprs = {},
         .partition_hints = {},
         .root = {},
+        .exit_points = {},
         .parsed_program = program};
 
     CfgNodeId root = inner_get_cfg(cfg, program).root;
@@ -445,8 +443,8 @@ std::string cfg_dump_as_text(const CFG& cfg) {
 
         res += "\n";
 
-        todo.push_back(cfg[n].false_edge);
         todo.push_back(cfg[n].true_edge);
+        todo.push_back(cfg[n].false_edge);
     }
 
     return res;

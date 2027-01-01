@@ -8,50 +8,55 @@ void backward_dataflow_fixpoint(const CFG& cfg) {
 
     using S = typename D::State;
 
-    std::deque<const Node*> que;
-    for (const auto& node: cfg.nodes) {
-        que.push_back(&node);
+    assert (cfg.exit_points.size() > 0);
+
+    std::deque<CfgNodeId> que;
+    for (CfgNodeId exit : cfg.exit_points) {
+        que.push_back(exit);
     }
 
-    std::map<const Node*, S> results;
+    std::map<CfgNodeId, S> results;
 
     while (!que.empty()) {
 
-        const Node* n = que.back();
+        CfgNodeId n_id = que.back();
         que.pop_back();
+        assert (n_id.valid());
+
+        const Node& n = cfg[n_id];
 
         S in {};
-        if (n->true_edge.valid()) {
-            if (results.contains(&cfg[n->true_edge])) {
-                const S& s1 = results.at(&cfg[n->true_edge]);
+        if (n.true_edge.valid()) {
+            if (results.contains(&cfg[n.true_edge])) {
+                const S& s1 = results.at(&cfg[n.true_edge]);
                 in = D::join(in, s1);
             }
         }
 
-        if (n->false_edge.valid()) {
-            if (results.contains(&cfg[n->false_edge])) {
-                const S& s2 = results.at(&cfg[n->false_edge]);
+        if (n.false_edge.valid()) {
+            if (results.contains(&cfg[n.false_edge])) {
+                const S& s2 = results.at(&cfg[n.false_edge]);
                 in = D::join(in, s2);
             }
         }
 
-        S out = D::transfer(cfg, *n, in);
+        S out = D::transfer(cfg, n, in);
 
         if (!results.contains(n)
                 || !(D::eq(results.at(n), out))) {
 
             results[n] = out;
-            if (n->parents.p_l.valid()) {
-                que.push_back(&cfg[n->parents.p_l]);
+            if (n.parents.p_l.valid()) {
+                que.push_back(n.parents.p_l);
             }
-            if (n->parents.p_r.valid()) {
-                que.push_back(&cfg[n->parents.p_r]);
+            if (n.parents.p_r.valid()) {
+                que.push_back(n.parents.p_r);
             }
         }
     }
 
-    for (const auto& [node, state] : results) {
-        std::cout << "state for node id: " << node->id << D::dump_state(state)
+    for (const auto& [node_id, state] : results) {
+        std::cout << "state for node id: " << node_id << D::dump_state(state)
             << std::endl;
     }
 
