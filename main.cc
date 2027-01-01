@@ -48,6 +48,9 @@ int main() {
 
     backward_dataflow_fixpoint<PartitionHintAnalysis>(cfg);
 
+    std::string dot = dump_cfg_as_dot(cfg);
+    std::cout << dot << std::endl;
+
     // auto fixpoint_result = fixpoint_analyze<NonRelational<Interval>>(cfg);
     //
     // std::cout << "have results for " << fixpoint_result.asserts_sat.size() << " asserts" << std::endl;

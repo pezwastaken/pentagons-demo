@@ -1,5 +1,6 @@
 #include "cfg.hh"
 #include <set>
+#include <format>
 
 struct ConstructionResult {
     CfgNodeId root;
@@ -450,4 +451,91 @@ std::string cfg_dump_as_text(const CFG& cfg) {
     return res;
 }
 
+
+std::string node_header(const CFG& cfg, CfgNodeId id) {
+
+    assert (id.valid());
+    const Node& n = cfg[id];
+
+    std::string res = "";
+
+    switch (n.stmt.kind) {
+    case CFG_DECLARATION:
+        res += std::string(n.stmt.name.lexeme) + " = " + dump_expr(cfg, n.stmt.rhs);
+        break;
+    case CFG_ASSIGNMENT:
+        res += dump_expr(cfg, n.stmt.lhs) + " = " + dump_expr(cfg, n.stmt.rhs) ;
+        break;
+    case CFG_EXPR:
+        res += dump_expr(cfg, n.stmt.expr);
+        break;
+    case CFG_EXPR_GUARD:
+        res += dump_expr(cfg, n.stmt.expr);
+        break;
+    case CFG_RETURN:
+        res += "return " + dump_expr(cfg, n.stmt.expr);
+        break;
+    case CFG_ASSERT:
+        res += "assert " + dump_expr(cfg, n.stmt.expr);
+        break;
+    case CFG_NOP:
+        res += "NOP";
+        break;
+    }
+
+    return res;
+}
+
+
+std::string dump_cfg_as_dot(const CFG& cfg) {
+
+    CfgNodeId entry = cfg.root;
+    assert (entry.valid());
+
+    std::set<CfgNodeId> seen;
+    std::vector<CfgNodeId> todo {entry};
+
+    std::string res = "";
+
+    res += "digraph CFG {\n  node [shape=record, fontname=\"monospace\", fontsize=10];\n";
+    res += std::format("entry [shape=point];\n  entry -> n{};\n", entry.id);
+
+    // u32 i = 0U;
+
+    while (!todo.empty()) {
+        CfgNodeId n_id = todo.back();
+        todo.pop_back();
+
+        const Node& n = cfg[n_id];
+
+        if (!n_id.valid() || !seen.insert(n_id).second) continue;
+
+        std::string header = std::format("{}: {}", n_id.id, node_header(cfg, n_id));
+
+        // TODO: add the body here and dump all together
+
+        std::string node_dump = std::format("  n{} [label=\"{}\"];\n", n_id.id, header);
+
+        res += node_dump;
+        // ++i;
+        seen.insert(n_id);
+
+        if (n.true_edge.valid()) {
+            std::string edge_dump = std::format("  n{} -> n{};\n", n_id.id,
+                    n.true_edge.id);
+            res += edge_dump;
+            todo.push_back(n.true_edge);
+        }
+        if (n.false_edge.valid()) {
+            std::string edge_dump = std::format("  n{} -> n{};\n", n_id.id,
+                    n.false_edge.id);
+            res += edge_dump;
+            todo.push_back(n.false_edge);
+        }
+
+    }
+
+    res += "}\n";
+    return res;
+}
 

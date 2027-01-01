@@ -189,7 +189,7 @@ CFGExprId ast_expr_to_cfg(CFG& cfg, const Expr& e);
 
 Expr expr_negate(const Expr& e);
 
-// bool write_cfg_dot(const Ast& ast, const CFG& cfg, const char* path);
+std::string dump_cfg_as_dot(const CFG& cfg);
 
 std::string dump_cfg_as_text(CFG cfg);
 
