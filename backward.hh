@@ -4,7 +4,7 @@
 #include <deque>
 
 template <DataflowAnalysis D>
-void backward_dataflow_fixpoint(const CFG& cfg) {
+DataflowResult<D> backward_dataflow_fixpoint(const CFG& cfg) {
 
     using S = typename D::State;
 
@@ -59,5 +59,8 @@ void backward_dataflow_fixpoint(const CFG& cfg) {
         std::cout << "state for node id: " << node_id.id << D::dump_state(state)
             << std::endl;
     }
+
+    DataflowResult<D> df_res {.states = results};
+    return df_res;
 
 }

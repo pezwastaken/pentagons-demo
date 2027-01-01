@@ -1,6 +1,7 @@
 #pragma once
 
 #include <map>
+#include <functional>
 
 struct SyntheticPP {
     u32 line;
@@ -182,6 +183,7 @@ struct CFG {
     }
 };
 
+using NodeAnnotator = std::function<std::string(CfgNodeId)>;
 
 CFG get_cfg(ParsedProgram& program);
 

@@ -46,10 +46,13 @@ int main() {
 
     // bool done = write_cfg_dot(*program.ast, cfg, "out.dot");
 
-    backward_dataflow_fixpoint<PartitionHintAnalysis>(cfg);
+    auto df_result = backward_dataflow_fixpoint<PartitionHintAnalysis>(cfg);
+    auto annotate = dataflow_get_cfg_annotator(df_result);
 
-    std::string dot = dump_cfg_as_dot(cfg);
+    std::string dot = dump_cfg_as_dot<PartitionHintAnalysis>(cfg, annotate);
+
     std::cout << dot << std::endl;
+
 
     // auto fixpoint_result = fixpoint_analyze<NonRelational<Interval>>(cfg);
     //

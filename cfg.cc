@@ -1,4 +1,5 @@
 #include "cfg.hh"
+#include <functional>
 #include <set>
 #include <format>
 
@@ -487,7 +488,8 @@ std::string node_header(const CFG& cfg, CfgNodeId id) {
 }
 
 
-std::string dump_cfg_as_dot(const CFG& cfg) {
+template <DataflowAnalysis A>
+std::string dump_cfg_as_dot(const CFG& cfg, NodeAnnotator annotate) {
 
     CfgNodeId entry = cfg.root;
     assert (entry.valid());
@@ -497,10 +499,8 @@ std::string dump_cfg_as_dot(const CFG& cfg) {
 
     std::string res = "";
 
-    res += "digraph CFG {\n  node [shape=record, fontname=\"monospace\", fontsize=10];\n";
+    res += "digraph CFG {\n  node [shape=record, fontname=\"monospace\", fontsize=10, margin=\"0.4,0.08\"];\n";
     res += std::format("entry [shape=point];\n  entry -> n{};\n", entry.id);
-
-    // u32 i = 0U;
 
     while (!todo.empty()) {
         CfgNodeId n_id = todo.back();
@@ -510,14 +510,16 @@ std::string dump_cfg_as_dot(const CFG& cfg) {
 
         if (!n_id.valid() || !seen.insert(n_id).second) continue;
 
-        std::string header = std::format("{}: {}", n_id.id, node_header(cfg, n_id));
+        std::string header = std::format("[{}] {}", n_id.id, node_header(cfg, n_id));
 
-        // TODO: add the body here and dump all together
+        std::string body = annotate(n_id);
 
-        std::string node_dump = std::format("  n{} [label=\"{}\"];\n", n_id.id, header);
+        std::string label = "\"{" + header + " | " + body + "}\"";
+
+        std::string node_dump = std::format("  n{} [label={}];\n",
+                n_id.id, label);
 
         res += node_dump;
-        // ++i;
         seen.insert(n_id);
 
         if (n.true_edge.valid()) {

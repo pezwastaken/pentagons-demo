@@ -114,7 +114,7 @@ struct PartitionHintAnalysis {
         for (const auto& x : s.live_variables) {
             res += x + ", ";
         }
-        res += " ]\n";
+        res += " ]";
         return res;
     }
 
