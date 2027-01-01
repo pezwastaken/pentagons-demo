@@ -22,6 +22,8 @@ struct DataflowResult {
 };
 
 
+using NodeAnnotator = std::function<std::string(CfgNodeId)>;
+
 template <DataflowAnalysis A>
 NodeAnnotator dataflow_get_cfg_annotator(const DataflowResult<A>& res) {
     return [&] (CfgNodeId id) -> std::string {

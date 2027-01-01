@@ -405,4 +405,3 @@ template <class Inner>
 inline constexpr bool is_trace_partitioning<TracePartitioning<Inner>> = true;
 
 
-

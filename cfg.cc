@@ -2,6 +2,7 @@
 #include <functional>
 #include <set>
 #include <format>
+#include <unordered_set>
 
 struct ConstructionResult {
     CfgNodeId root;
@@ -217,6 +218,9 @@ inline ConstructionResult make_if(CFG& cfg, ParsedProgram& program, const Stmt& 
     }
 
     CfgNodeId join = make_nop(cfg).root;
+    // set the end point of control flow structure to the join node
+    cfg.nodes[id.id].control_flow_data.exit_node = join;
+    cfg.nodes[join.id].control_flow_data.entry_node = id;
 
     cfg.nodes[join.id].parents.p_l = last_then_id;
     if (has_else) {
@@ -265,6 +269,9 @@ inline ConstructionResult make_while(CFG& cfg, ParsedProgram& program, const Stm
         make_block_node(cfg,program, ast[s.as.while_stmt.then_branch]);
 
     CfgNodeId exit = make_nop(cfg).root;
+    // set the end point of control flow structure to the join node
+    cfg.nodes[id.id].control_flow_data.exit_node = exit;
+    cfg.nodes[exit.id].control_flow_data.entry_node = id;
 
     cfg.nodes[id.id].true_edge = then_branch_res.root;
     cfg.nodes[id.id].false_edge = exit;
@@ -539,5 +546,33 @@ std::string dump_cfg_as_dot(const CFG& cfg, NodeAnnotator annotate) {
 
     res += "}\n";
     return res;
+}
+
+
+std::unordered_set<std::string> find_assigned_in_control_flow(const CFG& cfg, CfgNodeId id) {
+
+    assert(id.valid());
+    auto range = cfg.get_control_flow_range(id);
+    std::unordered_set<std::string> vars {};
+
+    for (const Node& node : range) {
+        switch (node.stmt.kind) {
+        case CFG_ASSIGNMENT: {
+            assert(node.stmt.lhs.valid());
+            std::string full_name = cfg_get_full_identifier(cfg, cfg[node.stmt.lhs]);
+            vars.insert(full_name);
+        }
+        case CFG_DECLARATION:
+        case CFG_EXPR:
+        case CFG_EXPR_GUARD:
+        case CFG_RETURN:
+        case CFG_ASSERT:
+        case CFG_NOP:
+        default:
+            break;
+        }
+    }
+
+    return vars;
 }
 

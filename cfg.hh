@@ -2,6 +2,7 @@
 
 #include <map>
 #include <functional>
+#include <unordered_set>
 
 struct SyntheticPP {
     u32 line;
@@ -132,6 +133,13 @@ struct Node {
 
     Parents parents;
 
+    // used by if/while to store info about where the control flow structure ends.
+    // Exit nodes cache the id of the if/while that generated them (to avoid linear lookup)
+    union {
+        CfgNodeId exit_node;
+        CfgNodeId entry_node;
+    } control_flow_data {};
+
     SyntheticPP pp;
 
     usize id;
@@ -181,19 +189,29 @@ struct CFG {
     CfgNodeId get_last_node_id() const {
         return CfgNodeId {.id = nodes.size() - 1U};
     }
-};
 
-using NodeAnnotator = std::function<std::string(CfgNodeId)>;
+    auto get_control_flow_range(CfgNodeId begin_id) const {
+        assert(begin_id.valid());
+        const Node& node = nodes[begin_id.id];
+        CfgNodeId end_id = node.control_flow_data.exit_node;
+        assert(end_id.valid());
+
+        auto begin = nodes.begin() + begin_id.id;
+        assert(begin->id == node.id);
+        auto end = nodes.begin() + end_id.id;
+
+        return std::ranges::subrange(begin, end);
+    }
+
+};
 
 CFG get_cfg(ParsedProgram& program);
 
-CFGExprId ast_expr_to_cfg(CFG& cfg, const Expr& e);
-
-Expr expr_negate(const Expr& e);
-
 std::string dump_cfg_as_dot(const CFG& cfg);
-
 std::string dump_cfg_as_text(CFG cfg);
+
+// finds the set of variables defined inside the specified control flow structure
+std::unordered_set<std::string> find_assigned_in_control_flow(const CFG& cfg, CfgNodeId id);
 
 inline std::string cfg_get_full_identifier(const CFG& cfg, const CFGExpr& e) {
 

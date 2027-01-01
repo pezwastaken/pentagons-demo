@@ -12,6 +12,14 @@ else {
 	z = 2;
 }
 
+if (z == 1) {
+	assert (x == 1);
+}
+else {
+	assert (x == 2);
+	assert (z == 2);
+}
+
 
 assert (y < 100);
 return 0;
