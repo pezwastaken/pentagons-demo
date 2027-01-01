@@ -27,25 +27,25 @@ void backward_dataflow_fixpoint(const CFG& cfg) {
 
         S in {};
         if (n.true_edge.valid()) {
-            if (results.contains(&cfg[n.true_edge])) {
-                const S& s1 = results.at(&cfg[n.true_edge]);
+            if (results.contains(n.true_edge)) {
+                const S& s1 = results.at(n.true_edge);
                 in = D::join(in, s1);
             }
         }
 
         if (n.false_edge.valid()) {
-            if (results.contains(&cfg[n.false_edge])) {
-                const S& s2 = results.at(&cfg[n.false_edge]);
+            if (results.contains(n.false_edge)) {
+                const S& s2 = results.at(n.false_edge);
                 in = D::join(in, s2);
             }
         }
 
         S out = D::transfer(cfg, n, in);
 
-        if (!results.contains(n)
-                || !(D::eq(results.at(n), out))) {
+        if (!results.contains(n_id)
+                || !(D::eq(results.at(n_id), out))) {
 
-            results[n] = out;
+            results[n_id] = out;
             if (n.parents.p_l.valid()) {
                 que.push_back(n.parents.p_l);
             }
@@ -56,7 +56,7 @@ void backward_dataflow_fixpoint(const CFG& cfg) {
     }
 
     for (const auto& [node_id, state] : results) {
-        std::cout << "state for node id: " << node_id << D::dump_state(state)
+        std::cout << "state for node id: " << node_id.id << D::dump_state(state)
             << std::endl;
     }
 
