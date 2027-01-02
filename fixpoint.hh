@@ -68,8 +68,13 @@ struct TransferInfo {
 template <StateDomain D>
 typename D::State transfer_assert(const CFG& cfg, typename D::State& entry_state, const CFGExpr& e, TransferInfo& assert_info) {
 
-    Satisfiability sat = D::satisfies(cfg,  entry_state, e);
-    assert_info.is_assert_sat = sat;
+    if (D::is_bottom(entry_state)) {
+        assert_info.is_assert_sat = SAT_SAT;
+    }
+    else {
+        Satisfiability sat = D::satisfies(cfg,  entry_state, e);
+        assert_info.is_assert_sat = sat;
+    }
 
     return transfer_assume<D>(cfg, entry_state, e);
 }
