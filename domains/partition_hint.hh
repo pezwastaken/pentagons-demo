@@ -122,11 +122,7 @@ struct PartitionHintAnalysis {
 
 static_assert(DataflowAnalysis<PartitionHintAnalysis>);
 
-std::unordered_set<CfgNodeId> find_partition_points(const CFG& cfg,
-        const DataflowResult<PartitionHintAnalysis>& result) {
-
-    // TODO: loop through the result and find states that have live variables
-    // and are exit nodes. Double check this, can be done in a simpler way probably
-}
+PartitionHints find_partition_points(const CFG& cfg,
+        const DataflowResult<PartitionHintAnalysis>& result);
 
 

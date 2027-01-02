@@ -1,5 +1,7 @@
 #include "core_inc.hh"
 #include "core_inc.cc"
+#include "domains/partition_hint.hh"
+#include "fixpoint.hh"
 
 #include <iostream>
 #include <string>
@@ -47,17 +49,27 @@ int main() {
     // bool done = write_cfg_dot(*program.ast, cfg, "out.dot");
 
     auto df_result = backward_dataflow_fixpoint<PartitionHintAnalysis>(cfg);
-    auto annotate = dataflow_get_cfg_annotator(df_result);
+    auto partition_hints = find_partition_points(cfg, df_result);
+    for (const auto& [id, hint] : partition_hints) {
+        std::cout << "partition hint for id: " << id.id << " at location " << hint.pp.line << std::endl;
+    }
+    cfg.trace_part_hints = partition_hints;
 
-    std::string dot = dump_cfg_as_dot<PartitionHintAnalysis>(cfg, annotate);
+    auto annotate_dataflow_pass = dataflow_get_cfg_annotator(df_result);
 
-    std::cout << dot << std::endl;
+    std::string dot_dataflow_pass = dump_cfg_as_dot(cfg, annotate_dataflow_pass);
 
+    std::cout << dot_dataflow_pass << std::endl;
 
-    // auto fixpoint_result = fixpoint_analyze<NonRelational<Interval>>(cfg);
-    //
-    // std::cout << "have results for " << fixpoint_result.asserts_sat.size() << " asserts" << std::endl;
-    //
+    auto fixpoint_result = fixpoint_analyze<NonRelational<Interval>>(cfg);
+
+    std::cout << "have results for " << fixpoint_result.asserts_sat.size() << " asserts" << std::endl;
+
+    auto annotate_absint_pass = abs_domain_get_cfg_annotator(fixpoint_result);
+    std::string dot_absint_pass = dump_cfg_as_dot(cfg, annotate_absint_pass);
+
+    std::cout << dot_absint_pass << std::endl;
+
     // for (const auto& [node_id, sat] : fixpoint_result.asserts_sat) {
     //
     //     const Node& node = cfg[node_id];
@@ -77,13 +89,13 @@ int main() {
     //         break;
     //     }
     // }
-    //
-    // auto array_checks_results = run_array_access_check(cfg, pending_array_access_checks, fixpoint_result);
-    // for (usize i = 0U; i < array_checks_results.size(); ++i) {
-    //     Satisfiability sat = array_checks_results[i];
-    //     const Check& check = pending_array_access_checks[i];
-    //     std::cout << "array access at line: " << cfg[check.cfg_node].pp.line << " has sat result: " << sat_str(sat) << std::endl;
-    // }
+
+    auto array_checks_results = run_array_access_check(cfg, pending_array_access_checks, fixpoint_result);
+    for (usize i = 0U; i < array_checks_results.size(); ++i) {
+        Satisfiability sat = array_checks_results[i];
+        const Check& check = pending_array_access_checks[i];
+        std::cout << "array access at line: " << cfg[check.cfg_node].pp.line << " has sat result: " << sat_str(sat) << std::endl;
+    }
 
     // html_dump_fixpoint(cfg, fixpoint_result);
     //

@@ -12,6 +12,22 @@ struct FixpointResult {
     std::map<CfgNodeId, Satisfiability> asserts_sat;
 };
 
+template <StateDomain D>
+NodeAnnotator abs_domain_get_cfg_annotator(const FixpointResult<D>& res) {
+    return [&] (CfgNodeId id) -> std::string {
+        std::string assert_status = "";
+        if (res.node_states.contains(id)) {
+            if (res.asserts_sat.contains(id)) {
+                assert_status = std::string(sat_str(res.asserts_sat.at(id))) + "\\n";
+            }
+            return assert_status + D::dump_state(res.node_states.at(id));
+        }
+        else {
+            return "? NO STATE";
+        }
+    };
+}
+
 
 template <StateDomain D>
 typename D::State transfer_declaration(const CFG& cfg, typename D::State& entry_state, const Node& n) {
@@ -107,12 +123,12 @@ SplitState<D> transfer_split(const CFG& cfg, typename D::State entry_state, CfgN
 
     typename D::State true_state = transfer_assume<D>(cfg, entry_state, cfg[cfg[n].stmt.lhs]);
 
-    bool should_partition = cfg.partition_hints.contains(n);
+    bool should_partition = cfg.trace_part_hints.contains(n);
 
     if (should_partition) {
         if constexpr (is_trace_partitioning<D>) {
             std::cout << "partitioning true" << std::endl;
-            true_state = D::partition(true_state, cfg.partition_hints.at(n), true);
+            true_state = D::partition(true_state, cfg.trace_part_hints.at(n), true);
         }
     }
 
@@ -120,7 +136,7 @@ SplitState<D> transfer_split(const CFG& cfg, typename D::State entry_state, CfgN
     if (should_partition) {
         if constexpr (is_trace_partitioning<D>) {
             std::cout << "partitioning false" << std::endl;
-            false_state = D::partition(false_state, cfg.partition_hints.at(n), false);
+            false_state = D::partition(false_state, cfg.trace_part_hints.at(n), false);
         }
     }
 
@@ -156,9 +172,10 @@ std::pair<typename D::State, bool> fixpoint_propagate(
         ++iter_counter[dst_id];
     }
 
-    if (!D::leq(joined, prev)) {
+    if (!D::leq(joined, prev) || iter_counter[dst_id] == 0) {
         node_states[dst_id] = joined;
         should_reque_node = true;
+        ++iter_counter[dst_id];
     }
 
     return std::make_pair(joined, should_reque_node);
@@ -243,10 +260,10 @@ FixpointResult<D> fixpoint_analyze(const CFG& cfg) {
         }
     }
 
-    for (const auto& [id, state] : node_states) {
-        std::cout << "state for node id: " << id.id << D::dump_state(node_states[id])
-            << std::endl;
-    }
+    // for (const auto& [id, state] : node_states) {
+    //     std::cout << "state for node id: " << id.id << D::dump_state(node_states[id])
+    //         << std::endl;
+    // }
 
     return result;
 }

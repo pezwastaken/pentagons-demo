@@ -9,11 +9,6 @@ struct SyntheticPP {
 };
 
 
-// used by trace partitioning domain
-struct PartitionHint {
-    SyntheticPP pp;
-};
-
 struct MergeHint {
     SyntheticPP pp;
 };
@@ -145,12 +140,19 @@ struct Node {
     usize id;
 };
 
+// used by trace partitioning domain
+struct PartitionHint {
+    SyntheticPP pp;
+};
+
+using PartitionHints = std::map<CfgNodeId, PartitionHint>;
+
 struct CFG {
 
     std::vector<Node> nodes;
     std::vector<CFGExpr> exprs;
 
-    std::map<CfgNodeId, PartitionHint> partition_hints;
+    PartitionHints trace_part_hints;
 
     CfgNodeId root;
     std::vector<CfgNodeId> exit_points;
@@ -206,6 +208,8 @@ struct CFG {
 };
 
 CFG get_cfg(ParsedProgram& program);
+
+using NodeAnnotator = std::function<std::string(CfgNodeId)>;
 
 std::string dump_cfg_as_dot(const CFG& cfg);
 std::string dump_cfg_as_text(CFG cfg);

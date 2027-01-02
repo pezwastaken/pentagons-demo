@@ -1,5 +1,7 @@
 #pragma once
 
+#include <functional>
+
 enum class Direction {
     FORWARD,
     BACKWARD,
@@ -20,9 +22,6 @@ template <DataflowAnalysis A>
 struct DataflowResult {
     std::map<CfgNodeId, typename A::State> states;
 };
-
-
-using NodeAnnotator = std::function<std::string(CfgNodeId)>;
 
 template <DataflowAnalysis A>
 NodeAnnotator dataflow_get_cfg_annotator(const DataflowResult<A>& res) {

@@ -154,12 +154,18 @@ struct NonRelational {
 
     static State assign(const CFG& cfg, const State& s, const std::string& name, const CFGExpr& e) {
 
+        if (is_bottom(s)) {
+            return s;
+        }
+        if (is_top(s)) {
+            return s;
+        }
+
         if (e.type.type != INT) {
             return s;
         }
 
         V value = eval(cfg, s, e);
-
         State res = s;
 
         if (!V::is_bottom(value)) {
@@ -270,11 +276,11 @@ struct NonRelational {
         if (s.kind == TOP)
             return "[ TOP ]";
 
-        std::string res = "[\n";
+        std::string res = "[\\n";
         for (const auto& x : s.env) {
-            res += "\t" + std::string(x.first) + " = " + V::dump_value(x.second) + "\n";
+            res += "\t" + std::string(x.first) + " = " + V::dump_value(x.second) + "\\n";
         }
-        res += "]\n";
+        res += "]\\n";
         return res;
     }
 

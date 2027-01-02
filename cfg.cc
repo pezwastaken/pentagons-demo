@@ -171,11 +171,6 @@ Expr expr_negate(const Expr& e) {
     return negated;
 }
 
-inline void annotate_trace_partition_hint(CFG& cfg, CfgNodeId id, const Node& cfg_node) {
-    PartitionHint hint {.pp = cfg_node.pp};
-    cfg.partition_hints[id] = hint;
-}
-
 inline ConstructionResult make_if(CFG& cfg, ParsedProgram& program, const Stmt& s) {
 
     assert(s.kind == IF_STMT);
@@ -237,8 +232,6 @@ inline ConstructionResult make_if(CFG& cfg, ParsedProgram& program, const Stmt& 
 
     cfg.nodes[id.id].true_edge = then_branch_res.root;
     cfg.nodes[then_branch_res.out.id].true_edge = join;
-
-    annotate_trace_partition_hint(cfg, id, cfg.nodes[id.id]);
 
     ConstructionResult r = ConstructionResult {id, join};
     return r;
@@ -344,7 +337,7 @@ CFG get_cfg(ParsedProgram& program) {
     CFG cfg {
         .nodes = {},
         .exprs = {},
-        .partition_hints = {},
+        .trace_part_hints = {},
         .root = {},
         .exit_points = {},
         .parsed_program = program};
@@ -495,7 +488,6 @@ std::string node_header(const CFG& cfg, CfgNodeId id) {
 }
 
 
-template <DataflowAnalysis A>
 std::string dump_cfg_as_dot(const CFG& cfg, NodeAnnotator annotate) {
 
     CfgNodeId entry = cfg.root;
@@ -519,9 +511,11 @@ std::string dump_cfg_as_dot(const CFG& cfg, NodeAnnotator annotate) {
 
         std::string header = std::format("[{}] {}", n_id.id, node_header(cfg, n_id));
 
+        std::string extra_header = ((cfg.trace_part_hints.contains(n_id))
+            ? "Partition hint | " : "");
         std::string body = annotate(n_id);
 
-        std::string label = "\"{" + header + " | " + body + "}\"";
+        std::string label = "\"{" + header + " | " + extra_header + body + "}\"";
 
         std::string node_dump = std::format("  n{} [label={}];\n",
                 n_id.id, label);
